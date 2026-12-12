@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { useMemo, useEffect, useRef, useState } from "react"
 import {
   ArrowUpRightIcon,
   CircleDotIcon,
@@ -57,7 +57,7 @@ import {
   timeAgo,
   type Repo,
 } from "../data"
-import { useGetReposQuery } from "@/features/repos/repos.api"
+import { useGetReposInfiniteQuery } from "@/features/repos/repos.api"
 import { RepositoriesListSkeleton } from "../skeletons"
 
 type WatchStatusFilter = "all" | "watching" | "paused"
@@ -283,7 +283,19 @@ function FilterSelect<T extends string>({
 
 //main
 export function OrganizationsExplorer() {
-  const { data: fetchedRepos, isLoading, isError } = useGetReposQuery()
+  const {
+    repos: fetchedRepos,
+    isFetching,
+    hasNextPage,
+    fetchNextPage,
+    isLoading,
+    isError,
+  } = useGetReposInfiniteQuery(undefined, {
+    selectFromResult: (result) => ({
+      ...result,
+      repos: result.data?.pages.flatMap((page) => page.data),
+    }),
+  })
   const [query, setQuery] = useState("")
   const [status, setStatus] = useState<WatchStatusFilter>("all")
   const [org, setOrg] = useState<string>("all")
@@ -300,6 +312,7 @@ export function OrganizationsExplorer() {
   )
 
   const repos: Repo[] = [
+    ...repositories,
     ...(fetchedRepos?.map((repo): Repo => ({
       id: repo.id,
       name: repo.name,
@@ -317,7 +330,6 @@ export function OrganizationsExplorer() {
       syncedAt: "syncedAt",
       watching: false,
     })) ?? []),
-    ...repositories,
   ]
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -370,6 +382,27 @@ export function OrganizationsExplorer() {
     { value: "all", label: "All repos" },
     { value: "popular", label: "Popular only" },
   ]
+
+  const bottomRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const element = bottomRef.current
+    if (!element) return
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && hasNextPage && !isFetching && !isError) {
+          fetchNextPage()
+        }
+      },
+      {
+        rootMargin: "200px",
+      }
+    )
+
+    observer.observe(element)
+
+    return () => observer.disconnect()
+  }, [hasNextPage, isFetching, isError, fetchNextPage])
 
   if (isLoading) {
     return <RepositoriesListSkeleton />
@@ -433,6 +466,7 @@ export function OrganizationsExplorer() {
           {filtered.map((repo) => (
             <RepoCard key={repo.id} repo={repo} />
           ))}
+          <div ref={bottomRef} className="h-1" />
         </div>
       ) : (
         <Empty className="border">

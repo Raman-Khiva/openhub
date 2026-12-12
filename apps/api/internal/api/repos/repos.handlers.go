@@ -52,7 +52,7 @@ func GetRepos(c *gin.Context) (int, error) {
 	var userId pgtype.UUID
 	_ = userId.Scan(&token)
 
-	var pageLimit int32 = 20
+	var pageLimit int32 = 8
 
 	listRepoParams := database.ListReposParams{
 		UserID:          userId,
@@ -62,7 +62,6 @@ func GetRepos(c *gin.Context) (int, error) {
 	}
 
 	repos, err := store.Queries.ListRepos(ctx, listRepoParams)
-
 	if err != nil {
 		return 400, err
 	}

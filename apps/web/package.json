@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@openhub/api-contract": "workspace:*",
     "@reduxjs/toolkit": "^2.16.0",
     "@workspace/ui": "workspace:*",
     "axios": "^1.22.0",
@@ -26,7 +27,7 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
+    "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@workspace/eslint-config": "workspace:^",

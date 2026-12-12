@@ -10,6 +10,7 @@ import { Button } from "@workspace/ui/components/button"
 import { Card, CardContent } from "@workspace/ui/components/card"
 import { formatCount, orgDisplayName, repositories } from "../data"
 import { OrganizationsExplorer } from "./organizations-explorer"
+//import { useRef } from "react"
 
 export default function OrganizationsPage() {
   const tracked = repositories.length
@@ -70,7 +71,6 @@ export default function OrganizationsPage() {
       tileClassName: "bg-destructive/12 text-destructive-foreground",
     },
   ]
-
   return (
     <section className="mx-auto w-full max-w-7xl px-4 py-6 md:px-8">
       <header className="mb-5 flex flex-wrap items-end justify-between gap-3">

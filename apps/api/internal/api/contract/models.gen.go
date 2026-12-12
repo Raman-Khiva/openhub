@@ -42,11 +42,26 @@ type PaginationMetaData struct {
 	HasMore bool    `json:"hasMore"`
 }
 
+// Repo defines model for Repo.
+type Repo struct {
+	Id           string  `json:"id"`
+	Name         string  `json:"name"`
+	Organisation string  `json:"organisation"`
+	Owner        string  `json:"owner"`
+	UserId       *string `json:"userId,omitempty"`
+}
+
 // ErrorResponse defines model for ErrorResponse.
 type ErrorResponse = Error
 
 // IssuesResponse defines model for IssuesResponse.
 type IssuesResponse struct {
 	Data []Issue            `json:"data"`
+	Meta PaginationMetaData `json:"meta"`
+}
+
+// ReposResponse defines model for ReposResponse.
+type ReposResponse struct {
+	Data []Repo             `json:"data"`
 	Meta PaginationMetaData `json:"meta"`
 }

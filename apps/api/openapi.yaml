@@ -6,6 +6,13 @@ info:
   description: <h2>This is contract of Openhub's API
 
 paths:
+  /repos:
+    get:
+      description: Paginated list of repos
+      responses:
+        "200":
+          $ref: "#/components/responses/ReposResponse"
+
   /login:
     post:
       responses:
@@ -116,6 +123,27 @@ components:
             format: date-time
         repo_id:
           type: string
+    #--------
+    Repo:
+      type: object
+      required:
+        - id
+        - name
+        - owner
+        - organisation
+        - user_id
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        owner:
+          type: string
+        organisation:
+           type: string
+        userId:
+          type: string
+
 
   responses:
     ErrorResponse:
@@ -138,5 +166,22 @@ components:
                 type: array
                 items:
                   $ref: '#/components/schemas/Issue'
+              meta:
+                $ref: '#/components/schemas/PaginationMetaData'
+      #------
+    ReposResponse:
+      description: Repos fetched successfully
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - data
+              - meta
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Repo'
               meta:
                 $ref: '#/components/schemas/PaginationMetaData'
