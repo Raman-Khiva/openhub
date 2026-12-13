@@ -77,10 +77,10 @@ export function FilterToolbarSkeleton({ selects = 3 }: { selects?: number }) {
   )
 }
 
-/** Mirrors the issue feed's compact stat cards: label + value + icon tile (no hint row). */
-export function FeedStatsSkeleton({ count = 3 }: { count?: number }) {
+/** Mirrors the issue feed's compact stat card, now placed at the top of the right rail. */
+export function FeedStatsSkeleton({ count = 1 }: { count?: number }) {
   return (
-    <div className="grid gap-3 @4xl:grid-cols-3" aria-hidden="true">
+    <div aria-hidden="true">
       {Array.from({ length: count }).map((_, index) => (
         <Card
           key={index}
@@ -100,10 +100,11 @@ export function FeedStatsSkeleton({ count = 3 }: { count?: number }) {
   )
 }
 
-/** Mirrors the issue feed's right rail: contribution profile card + saved searches card. */
+/** Mirrors the issue feed's right rail: stat card, profile card, and saved searches. */
 export function FeedAsideSkeleton() {
   return (
     <aside className="space-y-4" aria-hidden="true">
+      <FeedStatsSkeleton />
       <Card className="ring-1 ring-border/70">
         <CardHeader>
           <Skeleton className="h-4 w-36" />
@@ -179,32 +180,27 @@ export function RepositoriesListSkeleton() {
   )
 }
 
-/** Mirrors the issue feed's search + quick-filter bar. */
+/** Mirrors the issue feed's search, sort toggle, and Filters button row. */
 export function FeedSearchSkeleton() {
   return (
-    <Card className="ring-1 ring-border/70" aria-hidden="true">
-      <CardContent className="grid gap-3 @2xl:grid-cols-[minmax(0,1fr)_auto]">
-        <Skeleton className="h-8 w-full rounded-lg" />
-        <div className="flex flex-wrap gap-2">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <Skeleton key={index} className="h-7 w-20 rounded-lg sm:w-24" />
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+    <div className="flex flex-wrap items-center gap-3" aria-hidden="true">
+      <Skeleton className="h-9 min-w-60 flex-1 rounded-lg" />
+      <div className="flex gap-2">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <Skeleton key={index} className="h-7 w-24 rounded-lg sm:w-28" />
+        ))}
+      </div>
+      <Skeleton className="h-7 w-24 rounded-lg sm:w-28" />
+    </div>
   )
 }
 
-/** Mirrors the issue feed hero block: pill badge, heading, two-line subtitle. */
+/** Mirrors the compact "Issues for you" header and its one-line summary. */
 export function FeedHeaderSkeleton() {
   return (
-    <header className="space-y-3" aria-hidden="true">
-      <Skeleton className="h-5 w-56 rounded-sm" />
-      <div className="space-y-2">
-        <Skeleton className="h-8 w-96 max-w-[80vw] @3xl:h-9" />
-        <Skeleton className="h-4 w-full max-w-3xl" />
-        <Skeleton className="h-4 w-2/3 max-w-xl" />
-      </div>
+    <header className="space-y-1.5" aria-hidden="true">
+      <Skeleton className="h-9 w-64 max-w-[70vw]" />
+      <Skeleton className="h-4 w-96 max-w-[80vw]" />
     </header>
   )
 }
@@ -303,56 +299,45 @@ export function ContributionCardSkeleton() {
   )
 }
 
-/** Mirrors an issue feed card: badges, title, summary, labels/skills, footer counters. */
+/** Mirrors the redesigned article issue card: top context, title, excerpt, chips, footer. */
 export function IssueCardSkeleton() {
   return (
-    <Card className="ring-1 ring-border/70" aria-hidden="true">
-      <CardHeader>
-        <div className="flex flex-wrap gap-2">
-          <Skeleton className="h-5 w-16 rounded-sm" />
-          <Skeleton className="h-5 w-24 rounded-sm" />
-          <Skeleton className="h-5 w-16 rounded-sm" />
+    <article
+      aria-hidden="true"
+      className="grid gap-3 rounded-xl border border-border bg-card p-5 text-card-foreground"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <Skeleton className="size-2 rounded-full" />
+        <Skeleton className="h-3.5 w-28" />
+        <Skeleton className="h-3.5 w-10" />
+        <Skeleton className="h-3.5 w-32" />
+        <Skeleton className="ml-auto h-3.5 w-20" />
+      </div>
+
+      <div className="space-y-1.5">
+        <Skeleton className="h-6 w-full max-w-lg" />
+        <Skeleton className="h-6 w-2/3 max-w-md" />
+      </div>
+
+      <div className="space-y-1.5">
+        <Skeleton className="h-4 w-full max-w-[70ch]" />
+        <Skeleton className="h-4 w-5/6 max-w-[70ch]" />
+      </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        {Array.from({ length: 3 }).map((_, index) => (
+          <Skeleton key={index} className="h-5 w-16 rounded-full" />
+        ))}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-4 border-t border-border pt-3">
+        <Skeleton className="h-3.5 w-16" />
+        <Skeleton className="h-3.5 w-16" />
+        <div className="ml-auto flex items-center gap-2">
+          <Skeleton className="size-8 rounded-lg" />
+          <Skeleton className="h-9 w-24 rounded-lg" />
         </div>
-        <div className="space-y-1.5">
-          <Skeleton className="h-5 w-full max-w-lg" />
-          <Skeleton className="h-5 w-2/3 max-w-md" />
-        </div>
-        <div className="flex flex-wrap gap-x-3 gap-y-1">
-          <Skeleton className="h-3 w-28" />
-          <Skeleton className="h-3 w-20" />
-          <Skeleton className="h-3 w-16" />
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="space-y-1.5">
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-5/6" />
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <Skeleton key={index} className="h-4 w-16 rounded-sm" />
-          ))}
-        </div>
-        <div className="space-y-1.5">
-          <Skeleton className="h-3 w-32" />
-          <div className="flex flex-wrap gap-1.5">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <Skeleton key={index} className="h-4 w-20 rounded-sm" />
-            ))}
-          </div>
-        </div>
-      </CardContent>
-      <CardFooter className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-3">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <Skeleton key={index} className="h-3 w-8" />
-          ))}
-        </div>
-        <div className="flex gap-2">
-          <Skeleton className="h-7 w-14 rounded-lg" />
-          <Skeleton className="h-7 w-24 rounded-lg" />
-        </div>
-      </CardFooter>
-    </Card>
+      </div>
+    </article>
   )
 }

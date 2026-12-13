@@ -61,7 +61,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
 
   return (
     <SidebarProvider className="">
-      <Sidebar collapsible="icon" variant="inset">
+      <Sidebar collapsible="icon" variant="inset" className="border-2 border-r">
         <SidebarHeader>
           <div className="flex items-center justify-between rounded-lg border bg-sidebar-accent/30 px-2.5 py-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0">
             <div className="flex min-w-0 items-center gap-2 group-data-[collapsible=icon]:w-full group-data-[collapsible=icon]:justify-center">

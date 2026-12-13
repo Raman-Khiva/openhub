@@ -127,7 +127,7 @@ function RepoCard({ repo }: { repo: Repo }) {
   const visibleTopics = repo.topics.slice(0, 3)
 
   return (
-    <Card className="h-full ring-1 ring-border/70 transition-colors hover:bg-accent/20">
+    <Card className="h-full border border-1 ring-1 ring-border/70 transition-colors hover:bg-accent/20">
       <CardHeader>
         <div className="flex items-start gap-3.5">
           <ProjectLogo repo={repo} />
@@ -314,7 +314,12 @@ export function OrganizationsExplorer() {
   const repos: Repo[] = [
     ...repositories,
     ...(fetchedRepos?.map((repo): Repo => ({
-      id: repo.id,
+      // API ids are strings; local Repo ids are numbers — hash to a stable
+      // negative number so React keys never collide with local repos.
+      id: -[...repo.id].reduce(
+        (acc, ch) => (acc * 31 + ch.charCodeAt(0)) | 0,
+        1
+      ),
       name: repo.name,
       org: repo.organisation,
       owner: repo.owner,
@@ -390,7 +395,7 @@ export function OrganizationsExplorer() {
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && hasNextPage && !isFetching && !isError) {
+        if (entry?.isIntersecting && hasNextPage && !isFetching && !isError) {
           fetchNextPage()
         }
       },

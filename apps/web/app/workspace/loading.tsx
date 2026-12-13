@@ -2,7 +2,6 @@ import {
   FeedAsideSkeleton,
   FeedHeaderSkeleton,
   FeedSearchSkeleton,
-  FeedStatsSkeleton,
   IssueCardSkeleton,
 } from "./skeletons"
 
@@ -17,8 +16,6 @@ export default function Loading() {
         <div className="space-y-5">
           <FeedHeaderSkeleton />
           <FeedSearchSkeleton />
-
-          <FeedStatsSkeleton />
 
           <div className="space-y-3">
             {Array.from({ length: 3 }).map((_, index) => (

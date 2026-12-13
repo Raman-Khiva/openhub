@@ -186,10 +186,12 @@ export function formatCount(count: number): string {
 }
 
 export function timeAgo(iso: string): string {
-  const elapsedMinutes = Math.max(
-    0,
-    Math.floor((Date.now() - new Date(iso).getTime()) / 60000)
-  )
+  const ms = new Date(iso).getTime()
+  // Guard against null/epoch/zero dates leaking from the API (they render
+  // as hundreds of thousands of days). Callers hide the field instead.
+  if (!Number.isFinite(ms) || ms <= 0 || new Date(ms).getUTCFullYear() < 2000)
+    return ""
+  const elapsedMinutes = Math.max(0, Math.floor((Date.now() - ms) / 60000))
   if (elapsedMinutes < 60) return `${Math.max(elapsedMinutes, 1)}m ago`
   const elapsedHours = Math.floor(elapsedMinutes / 60)
   if (elapsedHours < 24) return `${elapsedHours}h ago`
