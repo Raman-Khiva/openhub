@@ -6,6 +6,24 @@ info:
   description: <h2>This is contract of Openhub's API
 
 paths:
+  /classifications:
+    get:
+      description: Get Paginated List of classfications sorted by relevancy in descending order
+      responses:
+        "200":
+          $ref: "#/components/responses/ClassificationsResponse"
+        default:
+          $ref: "#/components/responses/ErrorResponse"
+
+  /repos:
+    get:
+      description: Paginated list of repos
+      responses:
+        "200":
+          $ref: "#/components/responses/ReposResponse"
+        default:
+          $ref: "#/components/responses/ErrorResponse"
+
   /login:
     post:
       responses:
@@ -29,10 +47,25 @@ paths:
         default:
           $ref: "#/components/responses/ErrorResponse"
 
-
-
 components:
   schemas:
+    Classification:
+      type: object
+      required:
+        - user_id
+        - issue_id
+        - relevancy
+      properties:
+        user_id:
+          type: string
+        issue_id:
+          type: string
+        relevancy:
+          type: integer
+        difficulty:
+          type: string
+        reason:
+          type: string
     Error:
       type: object
       required:
@@ -46,13 +79,10 @@ components:
         details:
           type: array
           items:
-<<<<<<< HEAD
-            $ref: '#/components/schemas/ErrorDetails'
+            $ref: "#/components/schemas/ErrorDetails"
 
-=======
             $ref: "#/components/schemas/ErrorDetails"
     #---------------
->>>>>>> f82bee2 (FEAT : create classifications feature)
     ErrorDetails:
       type: object
       required:
@@ -62,8 +92,6 @@ components:
           type: string
         field:
           type: string
-<<<<<<< HEAD
-=======
     #-----------------
     PaginationMetaData:
       type: object
@@ -136,17 +164,30 @@ components:
           type: string
         userId:
           type: string
->>>>>>> f82bee2 (FEAT : create classifications feature)
 
   responses:
+    ClassificationsResponse:
+      description: Classifications fetched successfully
+      content:
+        application/json:
+          schema:
+            type: object
+          required:
+            - data
+            - meta
+          properties:
+            data:
+              type: array
+              items:
+                $ref: "#/components/scehmas/Classification"
+            meta:
+              $ref: "#/components/schemas/PaginationMetaData"
     ErrorResponse:
       description: An error occurred
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
-<<<<<<< HEAD
-=======
     IssuesResponse:
       description: Issues fetched successfully
       content:
@@ -180,4 +221,3 @@ components:
                   $ref: "#/components/schemas/Repo"
               meta:
                 $ref: "#/components/schemas/PaginationMetaData"
->>>>>>> f82bee2 (FEAT : create classifications feature)

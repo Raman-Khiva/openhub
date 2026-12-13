@@ -7,6 +7,15 @@ import (
 	"time"
 )
 
+// Classification defines model for Classification.
+type Classification struct {
+	Difficulty *string `json:"difficulty,omitempty"`
+	IssueId    string  `json:"issue_id"`
+	Reason     *string `json:"reason,omitempty"`
+	Relevancy  int     `json:"relevancy"`
+	UserId     string  `json:"user_id"`
+}
+
 // Error defines model for Error.
 type Error struct {
 	Code    string          `json:"code"`
@@ -50,6 +59,9 @@ type Repo struct {
 	Owner        string  `json:"owner"`
 	UserId       *string `json:"userId,omitempty"`
 }
+
+// ClassificationsResponse defines model for ClassificationsResponse.
+type ClassificationsResponse = map[string]any
 
 // ErrorResponse defines model for ErrorResponse.
 type ErrorResponse = Error
