@@ -6,5 +6,5 @@ export const api = createApi({
     baseUrl: process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:5000",
   }),
   endpoints: () => ({}),
-  tagTypes: ["Repos", "Issues"],
+  tagTypes: ["Repos", "Issues", "Classifications"],
 })

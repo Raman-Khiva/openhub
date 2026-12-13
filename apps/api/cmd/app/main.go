@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/Raman-Khiva/openhub/internal/agent"
+	"github.com/Raman-Khiva/openhub/internal/api/classifications"
 	"github.com/Raman-Khiva/openhub/internal/api/contract"
 	"github.com/Raman-Khiva/openhub/internal/api/issues"
 	"github.com/Raman-Khiva/openhub/internal/api/repos"
@@ -697,6 +698,7 @@ func main() {
 	router.PATCH("/users/:id", updateUser)
 	router.POST("/login", errorHandlerBuilder(login))
 	router.GET("/issues", errorHandlerBuilder(issues.GetIssues))
+	router.GET("/classifications/:id", errorHandlerBuilder(classifications.GetClassifictions))
 
 	router.GET("/issues/classify", func(c *gin.Context) {
 		res, err := labelIssues()

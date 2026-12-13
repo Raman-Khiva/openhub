@@ -6,12 +6,23 @@ info:
   description: <h2>This is contract of Openhub's API
 
 paths:
+  /classifications:
+    get:
+      description: Get Paginated List of classfications sorted by relevancy in descending order
+      responses:
+        "200":
+          $ref: "#/components/responses/ClassificationsResponse"
+        default:
+          $ref: "#/components/responses/ErrorResponse"
+
   /repos:
     get:
       description: Paginated list of repos
       responses:
         "200":
           $ref: "#/components/responses/ReposResponse"
+        default:
+          $ref: "#/components/responses/ErrorResponse"
 
   /login:
     post:
@@ -36,17 +47,26 @@ paths:
         default:
           $ref: "#/components/responses/ErrorResponse"
 
-  /issues:
-    get:
-      summary: Get Issues
-      description: Get a paginated list of issues
-      responses:
-        "200":
-          $ref: "#/components/responses/IssuesResponse"
-
-
 components:
   schemas:
+    Classification:
+      type: object
+      required:
+        - user_id
+        - issue_id
+        - relevancy
+      properties:
+        user_id:
+          type: string
+        issue_id:
+          type: string
+        relevancy:
+          type: integer
+        difficulty:
+          type: string
+        reason:
+          type: string
+
     Error:
       type: object
       required:
@@ -60,7 +80,7 @@ components:
         details:
           type: array
           items:
-            $ref: '#/components/schemas/ErrorDetails'
+            $ref: "#/components/schemas/ErrorDetails"
     #---------------
     ErrorDetails:
       type: object
@@ -85,15 +105,15 @@ components:
     Issue:
       type: object
       required:
-          - title
-          - id
-          - created_at
-          - state
-          - number
-          - github_id
-          - url
-          - updated_at
-          - repo_id
+        - title
+        - id
+        - created_at
+        - state
+        - number
+        - github_id
+        - url
+        - updated_at
+        - repo_id
 
       properties:
         id:
@@ -107,7 +127,7 @@ components:
         url:
           type: string
         state:
-           type: string
+          type: string
         author:
           type: string
         body:
@@ -116,11 +136,11 @@ components:
           type: string
           format: date-time
         updated_at:
-            type: string
-            format: date-time
+          type: string
+          format: date-time
         closed_at:
-            type: string
-            format: date-time
+          type: string
+          format: date-time
         repo_id:
           type: string
     #--------
@@ -140,12 +160,28 @@ components:
         owner:
           type: string
         organisation:
-           type: string
+          type: string
         userId:
           type: string
 
-
   responses:
+    ClassificationsResponse:
+      description: Classifications fetched successfully
+      content:
+        application/json:
+          schema:
+            type: object
+            required:
+              - data
+              - meta
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Classification"
+              meta:
+                $ref: "#/components/schemas/PaginationMetaData"
+
     ErrorResponse:
       description: An error occurred
       content:
@@ -165,9 +201,9 @@ components:
               data:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Issue'
+                  $ref: "#/components/schemas/Issue"
               meta:
-                $ref: '#/components/schemas/PaginationMetaData'
+                $ref: "#/components/schemas/PaginationMetaData"
       #------
     ReposResponse:
       description: Repos fetched successfully
@@ -182,6 +218,6 @@ components:
               data:
                 type: array
                 items:
-                  $ref: '#/components/schemas/Repo'
+                  $ref: "#/components/schemas/Repo"
               meta:
-                $ref: '#/components/schemas/PaginationMetaData'
+                $ref: "#/components/schemas/PaginationMetaData"

@@ -66,6 +66,7 @@ components:
           type: string
         reason:
           type: string
+
     Error:
       type: object
       required:
@@ -79,8 +80,6 @@ components:
         details:
           type: array
           items:
-            $ref: "#/components/schemas/ErrorDetails"
-
             $ref: "#/components/schemas/ErrorDetails"
     #---------------
     ErrorDetails:
@@ -172,16 +171,17 @@ components:
         application/json:
           schema:
             type: object
-          required:
-            - data
-            - meta
-          properties:
-            data:
-              type: array
-              items:
-                $ref: "#/components/scehmas/Classification"
-            meta:
-              $ref: "#/components/schemas/PaginationMetaData"
+            required:
+              - data
+              - meta
+            properties:
+              data:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Classification"
+              meta:
+                $ref: "#/components/schemas/PaginationMetaData"
+
     ErrorResponse:
       description: An error occurred
       content:

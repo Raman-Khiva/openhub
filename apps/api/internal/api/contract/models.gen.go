@@ -61,7 +61,10 @@ type Repo struct {
 }
 
 // ClassificationsResponse defines model for ClassificationsResponse.
-type ClassificationsResponse = map[string]any
+type ClassificationsResponse struct {
+	Data []Classification   `json:"data"`
+	Meta PaginationMetaData `json:"meta"`
+}
 
 // ErrorResponse defines model for ErrorResponse.
 type ErrorResponse = Error
