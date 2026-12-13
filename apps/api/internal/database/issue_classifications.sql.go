@@ -6,8 +6,50 @@
 package database
 
 import (
+	"context"
+
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const getClassifications = `-- name: GetClassifications :many
+SELECT issue_id, user_id, relevancy, difficulty, reason, classified_at FROM
+issue_classifications
+WHERE user_id=$1
+ORDER BY relevancy DESC
+LIMIT $2
+`
+
+type GetClassificationsParams struct {
+	UserID pgtype.UUID `json:"userId"`
+	Limit  int32       `json:"limit"`
+}
+
+func (q *Queries) GetClassifications(ctx context.Context, arg GetClassificationsParams) ([]IssueClassification, error) {
+	rows, err := q.db.Query(ctx, getClassifications, arg.UserID, arg.Limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []IssueClassification
+	for rows.Next() {
+		var i IssueClassification
+		if err := rows.Scan(
+			&i.IssueID,
+			&i.UserID,
+			&i.Relevancy,
+			&i.Difficulty,
+			&i.Reason,
+			&i.ClassifiedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
 
 type InsertClassificationsParams struct {
 	IssueID    pgtype.UUID `json:"issueId"`

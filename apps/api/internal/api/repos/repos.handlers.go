@@ -13,7 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func getBearerToken(c *gin.Context) (string, error) {
+func GetBearerToken(c *gin.Context) (string, error) {
 	parts := strings.Fields(c.GetHeader("Authorization"))
 
 	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
@@ -44,7 +44,7 @@ func DecodeCursor(s string) (Cursor, error) {
 func GetRepos(c *gin.Context) (int, error) {
 	ctx := context.Background()
 
-	token, _ := getBearerToken(c)
+	token, _ := GetBearerToken(c)
 	cursorQuery := c.Query("cursor")
 
 	cursor, _ := DecodeCursor(cursorQuery)

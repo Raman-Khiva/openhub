@@ -12,7 +12,7 @@ import (
 
 func GetIssues(c *gin.Context) (int, error) {
 	ctx := context.Background()
-	page_limit := 25
+	page_limit := 30
 
 	cursorQuery := c.Query("cursor")
 	cursor, _ := repos.DecodeCursor(cursorQuery)
@@ -22,7 +22,6 @@ func GetIssues(c *gin.Context) (int, error) {
 		CursorID:        cursor.ID,
 		PageLimit:       int32(page_limit) + 1,
 	})
-
 	if err != nil {
 		return 500, err
 	}
@@ -44,8 +43,8 @@ func GetIssues(c *gin.Context) (int, error) {
 	}
 
 	for _, issue := range issues {
-		response.Data = append(response.Data, contract.Issue{
-			CreatedAt: issue.ClosedAt.Time,
+		issueOut := contract.Issue{
+			CreatedAt: issue.CreatedAt.Time,
 			Title:     issue.Title,
 			Number:    int(issue.Number),
 			Url:       issue.Url,
@@ -54,10 +53,24 @@ func GetIssues(c *gin.Context) (int, error) {
 			RepoId:    issue.RepoID.String(),
 			State:     issue.State,
 			UpdatedAt: issue.UpdatedAt.Time,
-			Author:    &issue.Author.String,
-			Body:      &issue.Body.String,
-			ClosedAt:  &issue.ClosedAt.Time,
-		})
+		}
+
+		// Only attach nullable fields when they are actually set — pgtype
+		// zero values must never leak as epoch dates or empty strings.
+		if issue.Author.Valid && issue.Author.String != "" {
+			author := issue.Author.String
+			issueOut.Author = &author
+		}
+		if issue.Body.Valid && issue.Body.String != "" {
+			body := issue.Body.String
+			issueOut.Body = &body
+		}
+		if issue.ClosedAt.Valid && !issue.ClosedAt.Time.IsZero() {
+			closedAt := issue.ClosedAt.Time
+			issueOut.ClosedAt = &closedAt
+		}
+
+		response.Data = append(response.Data, issueOut)
 	}
 
 	c.JSON(200, response)
