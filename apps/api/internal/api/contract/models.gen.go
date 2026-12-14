@@ -71,7 +71,23 @@ type ErrorResponse = Error
 
 // IssuesResponse defines model for IssuesResponse.
 type IssuesResponse struct {
-	Data []Issue            `json:"data"`
+	Data []struct {
+		Author     *string    `json:"author,omitempty"`
+		Body       *string    `json:"body,omitempty"`
+		ClosedAt   *time.Time `json:"closed_at,omitempty"`
+		CreatedAt  time.Time  `json:"created_at"`
+		Difficulty *string    `json:"difficulty,omitempty"`
+		GithubId   string     `json:"github_id"`
+		Id         string     `json:"id"`
+		Number     int        `json:"number"`
+		Reason     *string    `json:"reason,omitempty"`
+		Relevancy  *int       `json:"relevancy,omitempty"`
+		RepoId     string     `json:"repo_id"`
+		State      string     `json:"state"`
+		Title      string     `json:"title"`
+		UpdatedAt  time.Time  `json:"updated_at"`
+		Url        string     `json:"url"`
+	} `json:"data"`
 	Meta PaginationMetaData `json:"meta"`
 }
 

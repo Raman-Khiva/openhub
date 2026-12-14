@@ -689,7 +689,12 @@ func main() {
 	// create router
 	router := gin.Default()
 	// add middlewares
-	router.Use(cors.Default())
+	config := cors.DefaultConfig()
+
+	config.AllowAllOrigins = true
+	config.AddAllowHeaders("Authorization")
+
+	router.Use(cors.New(config))
 
 	// map routes create routes
 	router.GET("/repos", errorHandlerBuilder(repos.GetRepos))
@@ -698,7 +703,7 @@ func main() {
 	router.PATCH("/users/:id", updateUser)
 	router.POST("/login", errorHandlerBuilder(login))
 	router.GET("/issues", errorHandlerBuilder(issues.GetIssues))
-	router.GET("/classifications/:id", errorHandlerBuilder(classifications.GetClassifictions))
+	router.GET("/classifications", errorHandlerBuilder(classifications.GetClassifictions))
 
 	router.GET("/issues/classify", func(c *gin.Context) {
 		res, err := labelIssues()

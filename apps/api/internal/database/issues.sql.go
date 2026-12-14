@@ -77,6 +77,90 @@ func (q *Queries) GetIssues(ctx context.Context, arg GetIssuesParams) ([]Issue, 
 	return items, nil
 }
 
+const getIssuesByUser = `-- name: GetIssuesByUser :many
+SELECT i.id, i.github_id, i.number, i.title, i.url, i.state, i.author, i.body, i.closed_at, i.created_at, i.updated_at, i.repo_id, ic.relevancy, ic.difficulty, ic.reason FROM
+issues AS i LEFT JOIN issue_classifications AS ic
+ON ic.issue_id = i.id
+AND ic.user_id = $1
+WHERE ($2::integer IS NULL 
+      OR (COALESCE(ic.relevancy, -1), i.created_at, i.id) < (
+        $2::integer,
+        $3::timestamptz,
+        $4::uuid
+      )
+)
+ORDER BY COALESCE(ic.relevancy, -1) DESC, i.created_at DESC, i.id DESC
+LIMIT $5
+`
+
+type GetIssuesByUserParams struct {
+	UserID          pgtype.UUID        `json:"userId"`
+	CursorRelevancy pgtype.Int4        `json:"cursorRelevancy"`
+	CursorCreatedAt pgtype.Timestamptz `json:"cursorCreatedAt"`
+	CursorID        pgtype.UUID        `json:"cursorId"`
+	PageLimit       int32              `json:"pageLimit"`
+}
+
+type GetIssuesByUserRow struct {
+	ID         pgtype.UUID        `json:"id"`
+	GithubID   string             `json:"githubId"`
+	Number     int32              `json:"number"`
+	Title      string             `json:"title"`
+	Url        string             `json:"url"`
+	State      string             `json:"state"`
+	Author     pgtype.Text        `json:"author"`
+	Body       pgtype.Text        `json:"body"`
+	ClosedAt   pgtype.Timestamptz `json:"closedAt"`
+	CreatedAt  pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt  pgtype.Timestamptz `json:"updatedAt"`
+	RepoID     pgtype.UUID        `json:"repoId"`
+	Relevancy  pgtype.Int2        `json:"relevancy"`
+	Difficulty pgtype.Text        `json:"difficulty"`
+	Reason     pgtype.Text        `json:"reason"`
+}
+
+func (q *Queries) GetIssuesByUser(ctx context.Context, arg GetIssuesByUserParams) ([]GetIssuesByUserRow, error) {
+	rows, err := q.db.Query(ctx, getIssuesByUser,
+		arg.UserID,
+		arg.CursorRelevancy,
+		arg.CursorCreatedAt,
+		arg.CursorID,
+		arg.PageLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetIssuesByUserRow
+	for rows.Next() {
+		var i GetIssuesByUserRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.GithubID,
+			&i.Number,
+			&i.Title,
+			&i.Url,
+			&i.State,
+			&i.Author,
+			&i.Body,
+			&i.ClosedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.RepoID,
+			&i.Relevancy,
+			&i.Difficulty,
+			&i.Reason,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listIssueForLabeling = `-- name: ListIssueForLabeling :many
 SELECT
     i.id AS id,

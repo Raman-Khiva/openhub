@@ -114,3 +114,20 @@ WHERE (
 )
 ORDER BY i.created_at DESC, i.id DESC
 LIMIT sqlc.arg(page_limit);
+
+
+-- name: GetIssuesByUser :many
+SELECT i.*, ic.relevancy, ic.difficulty, ic.reason FROM
+issues AS i LEFT JOIN issue_classifications AS ic
+ON ic.issue_id = i.id
+AND ic.user_id = sqlc.arg(user_id)
+WHERE (sqlc.narg(cursor_relevancy)::integer IS NULL 
+      OR (COALESCE(ic.relevancy, -1), i.created_at, i.id) < (
+        sqlc.narg(cursor_relevancy)::integer,
+        sqlc.narg(cursor_created_at)::timestamptz,
+        sqlc.narg(cursor_id)::uuid
+      )
+)
+ORDER BY COALESCE(ic.relevancy, -1) DESC, i.created_at DESC, i.id DESC
+LIMIT sqlc.arg(page_limit);
+

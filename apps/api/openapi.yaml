@@ -201,7 +201,17 @@ components:
               data:
                 type: array
                 items:
-                  $ref: "#/components/schemas/Issue"
+                  allOf:
+                    - $ref: "#/components/schemas/Issue"
+                    - type: object
+                      properties:
+                        relevancy:
+                          type: integer
+                        difficulty:
+                          type: string
+                        reason:
+                          type: string
+
               meta:
                 $ref: "#/components/schemas/PaginationMetaData"
       #------

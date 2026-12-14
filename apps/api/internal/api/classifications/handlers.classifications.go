@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"github.com/Raman-Khiva/openhub/internal/api/contract"
+	"github.com/Raman-Khiva/openhub/internal/api/repos"
 	"github.com/Raman-Khiva/openhub/internal/database"
 	"github.com/Raman-Khiva/openhub/internal/store"
 	"github.com/gin-gonic/gin"
@@ -16,7 +17,11 @@ func GetClassifictions(c *gin.Context) (int, error) {
 	pageSize := 30
 
 	var userId pgtype.UUID
-	err := userId.Scan(c.Param("id"))
+	idFromRequest, err := repos.GetBearerToken(c)
+	if err != nil {
+		return 401, err
+	}
+	err = userId.Scan(idFromRequest)
 	if err != nil {
 		return 400, err
 	}
