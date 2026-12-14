@@ -24,7 +24,7 @@ export const classificationsApi = api.injectEndpoints({
           cursor: pageParam,
         },
         headers: {
-          Authorization: `Bearer `,
+          Authorization: `Bearer 28c9a4b9-d9e0-4215-bfdb-62afb8a0c5eb`,
         },
       }),
       providesTags: ["Classifications"],
@@ -37,7 +37,7 @@ export const { useGetClassificationsInfiniteQuery } = classificationsApi
 const selectClassifications =
   classificationsApi.endpoints.getClassifications.select()
 
-export const selectReposMap = createSelector(
+export const selectClassificationsMap = createSelector(
   [(state: RootState) => selectClassifications(state).data],
   (data) => {
     const classifications = data?.pages.flatMap((page) => page.data) ?? []

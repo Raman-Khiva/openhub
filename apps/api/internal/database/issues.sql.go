@@ -78,24 +78,24 @@ func (q *Queries) GetIssues(ctx context.Context, arg GetIssuesParams) ([]Issue, 
 }
 
 const getIssuesByUser = `-- name: GetIssuesByUser :many
-SELECT i.id, i.github_id, i.number, i.title, i.url, i.state, i.author, i.body, i.closed_at, i.created_at, i.updated_at, i.repo_id, ic.relevancy, ic.difficulty, ic.reason FROM
+SELECT i.id, i.github_id, i.number, i.title, i.url, i.state, i.author, i.body, i.closed_at, i.created_at, i.updated_at, i.repo_id, COALESCE(ic.relevancy, -1), ic.difficulty, ic.reason FROM
 issues AS i LEFT JOIN issue_classifications AS ic
 ON ic.issue_id = i.id
-AND ic.user_id = $1
-WHERE ($2::integer IS NULL 
-      OR (COALESCE(ic.relevancy, -1), i.created_at, i.id) < (
-        $2::integer,
+AND ic.user_id = $1::uuid
+WHERE ($2::smallint IS NULL 
+      OR (COALESCE(ic.relevancy, -1::smallint), i.created_at, i.id) < (
+        $2::smallint,
         $3::timestamptz,
         $4::uuid
       )
 )
-ORDER BY COALESCE(ic.relevancy, -1) DESC, i.created_at DESC, i.id DESC
+ORDER BY COALESCE(ic.relevancy, -1::smallint) DESC, i.created_at DESC, i.id DESC
 LIMIT $5
 `
 
 type GetIssuesByUserParams struct {
 	UserID          pgtype.UUID        `json:"userId"`
-	CursorRelevancy pgtype.Int4        `json:"cursorRelevancy"`
+	CursorRelevancy pgtype.Int2        `json:"cursorRelevancy"`
 	CursorCreatedAt pgtype.Timestamptz `json:"cursorCreatedAt"`
 	CursorID        pgtype.UUID        `json:"cursorId"`
 	PageLimit       int32              `json:"pageLimit"`
@@ -114,7 +114,7 @@ type GetIssuesByUserRow struct {
 	CreatedAt  pgtype.Timestamptz `json:"createdAt"`
 	UpdatedAt  pgtype.Timestamptz `json:"updatedAt"`
 	RepoID     pgtype.UUID        `json:"repoId"`
-	Relevancy  pgtype.Int2        `json:"relevancy"`
+	Relevancy  int16              `json:"relevancy"`
 	Difficulty pgtype.Text        `json:"difficulty"`
 	Reason     pgtype.Text        `json:"reason"`
 }

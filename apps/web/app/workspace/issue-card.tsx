@@ -15,7 +15,13 @@ export type Issue = {
   author?: string
   updatedAt?: string // pre-formatted, e.g. "27m ago"
   excerpt?: string
+  /** Present only when the issue has been classified. */
+  relevancy?: number
+  /** Present only when the issue has been classified. */
   difficulty?: "Easy" | "Medium" | "Hard"
+  /** Classification explanation; present only when provided by the API. */
+  reason?: string
+  /** Legacy alias accepted for compatibility with older callers. */
   matchScore?: number // 0-100
   labels?: string[]
   skills?: { name: string; matched: boolean }[]
@@ -42,8 +48,6 @@ const FALLBACK_AUTHOR = "Unknown author"
 const FALLBACK_UPDATED_AT = "Recently updated"
 const FALLBACK_EXCERPT =
   "No description is available for this issue yet. Open it on GitHub to read the full discussion and requirements."
-const FALLBACK_DIFFICULTY: NonNullable<Issue["difficulty"]> = "Medium"
-const FALLBACK_MATCH_SCORE = 75
 const FALLBACK_LABELS = ["help wanted", "open source"] as const
 const FALLBACK_SKILLS = [
   { name: "TypeScript", matched: true },
@@ -85,11 +89,13 @@ export function IssueCard({
     ? issue.updatedAt
     : FALLBACK_UPDATED_AT
   const excerpt = issue.excerpt?.trim() ? issue.excerpt : FALLBACK_EXCERPT
-  const difficulty = issue.difficulty ?? FALLBACK_DIFFICULTY
+  const difficulty = issue.difficulty
+  const rawMatchScore = issue.relevancy ?? issue.matchScore
   const matchScore =
-    typeof issue.matchScore === "number" && Number.isFinite(issue.matchScore)
-      ? issue.matchScore
-      : FALLBACK_MATCH_SCORE
+    typeof rawMatchScore === "number" && Number.isFinite(rawMatchScore)
+      ? rawMatchScore
+      : undefined
+  const reason = issue.reason?.trim() ? issue.reason.trim() : undefined
   const labels = (() => {
     const validLabels = nonEmptyStrings(issue.labels)
     return validLabels.length > 0 ? validLabels : [...FALLBACK_LABELS]
@@ -115,12 +121,18 @@ export function IssueCard({
       {/* Top row */}
       <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
         <span
+          className="inline-flex items-center gap-1.5"
           title={state === "open" ? "Open" : "Closed"}
-          className={cn(
-            "size-2 rounded-full",
-            state === "open" ? "bg-emerald-500" : "bg-purple-500"
-          )}
-        />
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              "size-2 rounded-full",
+              state === "open" ? "bg-emerald-500" : "bg-purple-500"
+            )}
+          />
+          <span>{state === "open" ? "Open" : "Closed"}</span>
+        </span>
         <span className="font-medium text-foreground">{repo}</span>
         <span>#{number}</span>
         <span>
@@ -128,11 +140,23 @@ export function IssueCard({
         </span>
 
         <span className="ml-auto">
-          {loading ? (
+          {loading && matchScore === undefined ? (
             <Skeleton className="h-3.5 w-20" />
-          ) : (
-            <span className="flex items-center gap-2 font-medium text-foreground">
-              <span className="h-1 w-12 overflow-hidden rounded-full bg-border">
+          ) : matchScore !== undefined ? (
+            <span
+              className="flex items-center gap-2 font-medium text-foreground"
+              role="img"
+              aria-label={`Relevancy ${matchScore}%`}
+              title={`Relevancy ${matchScore}%`}
+            >
+              <span
+                className="h-1 w-12 overflow-hidden rounded-full bg-border"
+                role="progressbar"
+                aria-valuenow={Math.min(100, Math.max(0, matchScore))}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Relevancy"
+              >
                 <span
                   className="block h-full bg-emerald-500"
                   style={{
@@ -141,6 +165,10 @@ export function IssueCard({
                 />
               </span>
               {matchScore}% match
+            </span>
+          ) : (
+            <span className="text-muted-foreground italic">
+              Not labeled yet
             </span>
           )}
         </span>
@@ -163,6 +191,14 @@ export function IssueCard({
         {excerpt}
       </p>
 
+      {/* Classification reasoning — only render when the API provides it. */}
+      {reason ? (
+        <p className="max-w-[70ch] text-sm text-muted-foreground">
+          <span className="font-medium text-foreground">Why this match:</span>{" "}
+          {reason}
+        </p>
+      ) : null}
+
       {/* Chips */}
       {loading ? (
         <div className="flex gap-1.5">
@@ -172,7 +208,9 @@ export function IssueCard({
         </div>
       ) : (
         <div className="flex flex-wrap gap-1.5">
-          <Chip className={difficultyColor[difficulty]}>{difficulty}</Chip>
+          {difficulty ? (
+            <Chip className={difficultyColor[difficulty]}>{difficulty}</Chip>
+          ) : null}
           {skills.map((s) => (
             <Chip
               key={s.name}

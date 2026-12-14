@@ -49,6 +49,19 @@ paths:
 
 components:
   schemas:
+    ClassifiedIssue:
+      allOf:
+        - $ref: "#/components/schemas/Issue"
+        - type: object
+          properties:
+            relevancy:
+              type: integer
+              minimum: 0
+              maximum: 1000
+            difficulty:
+              type: string
+            reason:
+              type: string
     Classification:
       type: object
       required:
@@ -201,17 +214,7 @@ components:
               data:
                 type: array
                 items:
-                  allOf:
-                    - $ref: "#/components/schemas/Issue"
-                    - type: object
-                      properties:
-                        relevancy:
-                          type: integer
-                        difficulty:
-                          type: string
-                        reason:
-                          type: string
-
+                  $ref: "#/components/schemas/ClassifiedIssue"
               meta:
                 $ref: "#/components/schemas/PaginationMetaData"
       #------

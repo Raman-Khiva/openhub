@@ -33,6 +33,12 @@ import {
 import { IssueCard, type Issue } from "./issue-card"
 import { IssueCardSkeleton } from "./skeletons"
 import { useEffect, useMemo, useRef, useState } from "react"
+import {
+  selectClassificationsMap,
+  useGetClassificationsInfiniteQuery,
+} from "@/features/classifications/classifications.api"
+import { useSelector } from "react-redux"
+import { RootState, store } from "@/store/store"
 
 /**
  * Skills from the contribution profile in the sidebar — matched chips get the blue outline.
@@ -61,8 +67,6 @@ const FALLBACK_AUTHOR = "Unknown author"
 const FALLBACK_UPDATED_AT = "Recently updated"
 const FALLBACK_EXCERPT =
   "No description is available for this issue yet. Open it on GitHub to read the full discussion and requirements."
-const FALLBACK_DIFFICULTY: Issue["difficulty"] = "Medium"
-const FALLBACK_MATCH_SCORE = 75
 const FALLBACK_LABELS = ["help wanted", "open source"] as const
 const FALLBACK_COMMENTS = 0
 const FALLBACK_ESTIMATE = "2-3 hrs"
@@ -80,7 +84,7 @@ function repoLabelFromUrl(url: string): string | null {
 }
 
 function normalizeDifficulty(difficulty?: string): Issue["difficulty"] {
-  if (!difficulty) return FALLBACK_DIFFICULTY
+  if (!difficulty?.trim()) return undefined
   const value = difficulty.trim().toLowerCase()
   if (
     value.includes("good first") ||
@@ -96,7 +100,16 @@ function normalizeDifficulty(difficulty?: string): Issue["difficulty"] {
     return "Hard"
   if (value.includes("intermediate") || value.includes("medium"))
     return "Medium"
-  return FALLBACK_DIFFICULTY
+  return undefined
+}
+
+function finiteNumber(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined
+}
+
+function nonEmptyString(value?: string): string | undefined {
+  const trimmed = value?.trim()
+  return trimmed ? trimmed : undefined
 }
 
 function nonEmptyStrings(values?: string[]): string[] {
@@ -115,14 +128,30 @@ function bodyPreview(body?: string): string {
   return text.length > 220 ? `${text.slice(0, 220).trimEnd()}…` : text
 }
 
-function toIssueCard(apiIssue: ApiIssue): Issue {
+type ClassificationLike = {
+  relevancy?: number
+  difficulty?: string
+  reason?: string
+}
+
+function toIssueCard(
+  apiIssue: ApiIssue,
+  classification?: ClassificationLike
+): Issue {
   const excerpt = bodyPreview(apiIssue.body)
   const labels = nonEmptyStrings(apiIssue.labels)
   const skills = nonEmptyStrings(apiIssue.skills)
-  const matchScore =
-    typeof apiIssue.match === "number" && Number.isFinite(apiIssue.match)
-      ? apiIssue.match
-      : FALLBACK_MATCH_SCORE
+  const relevancy =
+    finiteNumber(apiIssue.relevancy) ??
+    finiteNumber(classification?.relevancy) ??
+    finiteNumber(apiIssue.match)
+  const difficulty = normalizeDifficulty(
+    nonEmptyString(apiIssue.difficulty) ??
+      nonEmptyString(classification?.difficulty)
+  )
+  const reason =
+    nonEmptyString(apiIssue.reason) ?? nonEmptyString(classification?.reason)
+  const comments = finiteNumber(apiIssue.comments)
 
   return {
     number: apiIssue.number,
@@ -136,8 +165,9 @@ function toIssueCard(apiIssue: ApiIssue): Issue {
       timeAgo(apiIssue.created_at) ||
       FALLBACK_UPDATED_AT,
     excerpt: excerpt || FALLBACK_EXCERPT,
-    difficulty: normalizeDifficulty(apiIssue.difficulty),
-    matchScore,
+    relevancy,
+    difficulty,
+    reason,
     labels: labels.length > 0 ? labels : [...FALLBACK_LABELS],
     skills:
       skills.length > 0
@@ -147,11 +177,7 @@ function toIssueCard(apiIssue: ApiIssue): Issue {
           }))
         : PROFILE_SKILLS.map((name) => ({ name, matched: true })),
     comments:
-      typeof apiIssue.comments === "number" &&
-      Number.isFinite(apiIssue.comments) &&
-      apiIssue.comments >= 0
-        ? apiIssue.comments
-        : FALLBACK_COMMENTS,
+      comments !== undefined && comments >= 0 ? comments : FALLBACK_COMMENTS,
     assignee: apiIssue.assignee?.trim() ? apiIssue.assignee : null,
     estimate: apiIssue.estHours?.trim() ? apiIssue.estHours : FALLBACK_ESTIMATE,
   }
@@ -174,7 +200,18 @@ export default function WorkspaceFeedPage() {
     }),
   })
 
-  const issueCards = useMemo(() => issues.map(toIssueCard), [issues])
+  const { isLoading: isClassificationsLoading } =
+    useGetClassificationsInfiniteQuery()
+
+  const classificationsMap = useSelector((store: RootState) =>
+    selectClassificationsMap(store)
+  )
+
+  const issueCards = useMemo(
+    () =>
+      issues.map((issue) => toIssueCard(issue, classificationsMap[issue.id])),
+    [issues, classificationsMap]
+  )
   const [savedIssueIds, setSavedIssueIds] = useState<ReadonlySet<string>>(
     () => new Set()
   )
@@ -238,6 +275,7 @@ export default function WorkspaceFeedPage() {
           issue.author,
           issue.excerpt,
           issue.difficulty,
+          issue.reason ?? "",
           ...(issue.labels ?? []),
           ...(issue.skills?.map((skill) => skill.name) ?? []),
           issue.assignee ?? "",
@@ -290,10 +328,10 @@ export default function WorkspaceFeedPage() {
         const aAttention = a.assignee ? 1 : 0
         const bAttention = b.assignee ? 1 : 0
         return (
-          aAttention - bAttention || (b.matchScore ?? 0) - (a.matchScore ?? 0)
+          aAttention - bAttention || (b.relevancy ?? -1) - (a.relevancy ?? -1)
         )
       }
-      return (b.matchScore ?? 0) - (a.matchScore ?? 0)
+      return (b.relevancy ?? -1) - (a.relevancy ?? -1)
     })
   }, [issueCards, query, selectedFilters, sort])
 
@@ -387,6 +425,12 @@ export default function WorkspaceFeedPage() {
                     issue={issue}
                     saved={savedIssueIds.has(`${issue.repo}#${issue.number}`)}
                     onToggleSave={toggleSaved}
+                    loading={
+                      isClassificationsLoading &&
+                      issue.relevancy === undefined &&
+                      issue.difficulty === undefined &&
+                      issue.reason === undefined
+                    }
                   />
                 ))}
                 <div ref={bottomRef} className="h-1" />

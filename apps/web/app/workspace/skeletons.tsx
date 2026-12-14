@@ -322,6 +322,7 @@ export function IssueCardSkeleton() {
       <div className="space-y-1.5">
         <Skeleton className="h-4 w-full max-w-[70ch]" />
         <Skeleton className="h-4 w-5/6 max-w-[70ch]" />
+        <Skeleton className="h-4 w-3/4 max-w-[70ch]" />
       </div>
 
       <div className="flex flex-wrap gap-1.5">

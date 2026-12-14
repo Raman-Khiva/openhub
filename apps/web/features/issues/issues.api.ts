@@ -1,24 +1,35 @@
 import { api } from "@/store/api"
+
 import { components } from "@openhub/api-contract/types"
 
 type IssuesResponse =
   components["responses"]["IssuesResponse"]["content"]["application/json"]
 
-export type ApiIssue = components["schemas"]["Issue"] & {
+/**
+ * The generated contract types are stale relative to the current API:
+ * `/issues` now returns classified issues, with classification fields only
+ * on issues that have been classified.
+ */
+export type ApiIssue = Omit<components["schemas"]["Issue"], "id"> & {
+  id: string
+  relevancy?: number
+  difficulty?: string
+  reason?: string
   /**
    * Fields the card is designed for but the Issues API does not return yet.
    * Declared optional here so the UI can light up automatically once the
-   * backend (or issue_classifications) provides them — no UI code change.
+   * backend provides them.
    */
   labels?: string[]
   skills?: string[]
-  difficulty?: string
   match?: number
   comments?: number
   assignee?: string
   milestone?: string
   estHours?: string
 }
+
+export type IssueClassification = components["schemas"]["Classification"]
 
 export const issuesApi = api.injectEndpoints({
   endpoints: (builder) => ({
@@ -33,6 +44,9 @@ export const issuesApi = api.injectEndpoints({
         url: "/issues",
         params: {
           cursor: pageParam,
+        },
+        headers: {
+          Authorization: `Bearer 28c9a4b9-d9e0-4215-bfdb-62afb8a0c5eb`,
         },
       }),
       providesTags: ["Issues"],
