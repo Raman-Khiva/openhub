@@ -5,6 +5,8 @@ package contract
 
 import (
 	"time"
+
+	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 // Classification defines model for Classification.
@@ -79,6 +81,15 @@ type Repo struct {
 	UserId       *string `json:"userId,omitempty"`
 }
 
+// CreatedAt defines model for CreatedAt.
+type CreatedAt = time.Time
+
+// Cursor defines model for Cursor.
+type Cursor = string
+
+// RepoIds defines model for RepoIds.
+type RepoIds = []openapi_types.UUID
+
 // ClassificationsResponse defines model for ClassificationsResponse.
 type ClassificationsResponse struct {
 	Data []Classification   `json:"data"`
@@ -98,4 +109,11 @@ type IssuesResponse struct {
 type ReposResponse struct {
 	Data []Repo             `json:"data"`
 	Meta PaginationMetaData `json:"meta"`
+}
+
+// GetIssuesParams defines parameters for GetIssues.
+type GetIssuesParams struct {
+	RepoIds   *RepoIds   `form:"repoIds,omitempty" json:"repoIds,omitempty"`
+	Cursor    *Cursor    `form:"cursor,omitempty" json:"cursor,omitempty"`
+	CreatedAt *CreatedAt `form:"createdAt,omitempty" json:"createdAt,omitempty"`
 }

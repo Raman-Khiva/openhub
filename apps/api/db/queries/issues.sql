@@ -131,3 +131,30 @@ WHERE (sqlc.narg(cursor_relevancy)::smallint IS NULL
 ORDER BY COALESCE(ic.relevancy, -1::smallint) DESC, i.created_at DESC, i.id DESC
 LIMIT sqlc.arg(page_limit);
 
+
+-- name: GetFilteredIssues :many
+SELECT i.*, COALESCE(ic.relevancy, -1), ic.difficulty, ic.reason FROM
+issues AS i LEFT JOIN issue_classifications AS ic
+ON ic.issue_id = i.id
+AND ic.user_id = sqlc.narg(user_id)::uuid
+WHERE 
+  ( 
+    sqlc.narg(cursor_relevancy)::smallint IS NULL 
+      OR (COALESCE(ic.relevancy, -1::smallint), i.created_at, i.id) < (
+        sqlc.narg(cursor_relevancy)::smallint,
+        sqlc.narg(cursor_created_at)::timestamptz,
+        sqlc.narg(cursor_id)::uuid
+      )
+  ) 
+  AND (
+    sqlc.narg(filter_created_at)::timestamptz IS NULL
+      OR i.created_at >= sqlc.narg(filter_created_at)::timestampz
+  ) 
+  AND (
+    sqlc.narg(filter_repo_ids)::uuid[] IS NULL
+    OR i.repo_id = ANY(sqlc.narg(filter_repo_ids)::uuid[])
+  )
+ORDER BY COALESCE(ic.relevancy, -1::smallint) DESC, i.created_at DESC, i.id DESC
+LIMIT sqlc.arg(page_limit);
+
+

@@ -25,6 +25,104 @@ type CreateManyIssuesParams struct {
 	RepoID    pgtype.UUID        `json:"repoId"`
 }
 
+const getFilteredIssues = `-- name: GetFilteredIssues :many
+SELECT i.id, i.github_id, i.number, i.title, i.url, i.state, i.author, i.body, i.closed_at, i.created_at, i.updated_at, i.repo_id, COALESCE(ic.relevancy, -1), ic.difficulty, ic.reason FROM
+issues AS i LEFT JOIN issue_classifications AS ic
+ON ic.issue_id = i.id
+AND ic.user_id = $1::uuid
+WHERE 
+  ( 
+    $2::smallint IS NULL 
+      OR (COALESCE(ic.relevancy, -1::smallint), i.created_at, i.id) < (
+        $2::smallint,
+        $3::timestamptz,
+        $4::uuid
+      )
+  ) 
+  AND (
+    $5::timestamptz IS NULL
+      OR i.created_at >= $5::timestampz
+  ) 
+  AND (
+    $6::uuid[] IS NULL
+    OR i.repo_id = ANY($6::uuid[])
+  )
+ORDER BY COALESCE(ic.relevancy, -1::smallint) DESC, i.created_at DESC, i.id DESC
+LIMIT $7
+`
+
+type GetFilteredIssuesParams struct {
+	UserID          pgtype.UUID        `json:"userId"`
+	CursorRelevancy pgtype.Int2        `json:"cursorRelevancy"`
+	CursorCreatedAt pgtype.Timestamptz `json:"cursorCreatedAt"`
+	CursorID        pgtype.UUID        `json:"cursorId"`
+	FilterCreatedAt pgtype.Timestamptz `json:"filterCreatedAt"`
+	FilterRepoIds   []pgtype.UUID      `json:"filterRepoIds"`
+	PageLimit       int32              `json:"pageLimit"`
+}
+
+type GetFilteredIssuesRow struct {
+	ID         pgtype.UUID        `json:"id"`
+	GithubID   string             `json:"githubId"`
+	Number     int32              `json:"number"`
+	Title      string             `json:"title"`
+	Url        string             `json:"url"`
+	State      string             `json:"state"`
+	Author     pgtype.Text        `json:"author"`
+	Body       pgtype.Text        `json:"body"`
+	ClosedAt   pgtype.Timestamptz `json:"closedAt"`
+	CreatedAt  pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt  pgtype.Timestamptz `json:"updatedAt"`
+	RepoID     pgtype.UUID        `json:"repoId"`
+	Relevancy  int16              `json:"relevancy"`
+	Difficulty pgtype.Text        `json:"difficulty"`
+	Reason     pgtype.Text        `json:"reason"`
+}
+
+func (q *Queries) GetFilteredIssues(ctx context.Context, arg GetFilteredIssuesParams) ([]GetFilteredIssuesRow, error) {
+	rows, err := q.db.Query(ctx, getFilteredIssues,
+		arg.UserID,
+		arg.CursorRelevancy,
+		arg.CursorCreatedAt,
+		arg.CursorID,
+		arg.FilterCreatedAt,
+		arg.FilterRepoIds,
+		arg.PageLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetFilteredIssuesRow
+	for rows.Next() {
+		var i GetFilteredIssuesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.GithubID,
+			&i.Number,
+			&i.Title,
+			&i.Url,
+			&i.State,
+			&i.Author,
+			&i.Body,
+			&i.ClosedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.RepoID,
+			&i.Relevancy,
+			&i.Difficulty,
+			&i.Reason,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getIssues = `-- name: GetIssues :many
 SELECT id, github_id, number, title, url, state, author, body, closed_at, created_at, updated_at, repo_id FROM issues  i
 WHERE (
