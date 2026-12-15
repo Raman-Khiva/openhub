@@ -5,8 +5,6 @@ package contract
 
 import (
 	"time"
-
-	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
 // Classification defines model for Classification.
@@ -88,7 +86,7 @@ type CreatedAt = time.Time
 type Cursor = string
 
 // RepoIds defines model for RepoIds.
-type RepoIds = []openapi_types.UUID
+type RepoIds = []string
 
 // ClassificationsResponse defines model for ClassificationsResponse.
 type ClassificationsResponse struct {

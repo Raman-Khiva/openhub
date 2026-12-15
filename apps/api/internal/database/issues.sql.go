@@ -41,7 +41,7 @@ WHERE
   ) 
   AND (
     $5::timestamptz IS NULL
-      OR i.created_at >= $5::timestampz
+      OR i.created_at >= $5::timestamptz
   ) 
   AND (
     $6::uuid[] IS NULL

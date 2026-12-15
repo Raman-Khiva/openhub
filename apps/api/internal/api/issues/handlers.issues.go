@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"log"
+	"time"
 
 	"github.com/Raman-Khiva/openhub/internal/api/contract"
 	"github.com/Raman-Khiva/openhub/internal/api/repos"
@@ -28,41 +30,73 @@ func EncodeIssueCursor(cursor IssueCursor) (string, error) {
 	return base64.RawURLEncoding.EncodeToString(data), nil
 }
 
-func DecodeIssueCursor(encoded string) (IssueCursor, error) {
+func DecodeIssueCursor(encoded *string) (IssueCursor, error) {
 	var cursor IssueCursor
 
-	data, err := base64.RawURLEncoding.DecodeString(encoded)
+	if encoded == nil {
+		return cursor, nil
+	}
+
+	data, err := base64.RawURLEncoding.DecodeString(*encoded)
 	if err != nil {
+		log.Println(err)
 		return cursor, err
 	}
 
 	err = json.Unmarshal(data, &cursor)
 	if err != nil {
+
+		log.Println(err)
 		return cursor, err
 	}
 
 	return cursor, nil
 }
 
+func ToTimestamptz(t *time.Time) pgtype.Timestamptz {
+	if t == nil {
+		return pgtype.Timestamptz{}
+	}
+	return pgtype.Timestamptz{Time: *t, Valid: true}
+}
+
 func GetIssues(c *gin.Context) (int, error) {
 	ctx := context.Background()
 	page_limit := 30
 
-	cursorQuery := c.Query("cursor")
-	cursor, _ := DecodeIssueCursor(cursorQuery)
+	var queryParams contract.GetIssuesParams
+	if err := c.ShouldBindQuery(&queryParams); err != nil {
+		return 400, err
+	}
+
+	cursor, _ := DecodeIssueCursor(queryParams.Cursor)
 	var userId pgtype.UUID
 	userIdFromReq, _ := repos.GetBearerToken(c)
 
 	_ = userId.Scan(userIdFromReq)
 
-	issues, err := store.Queries.GetIssuesByUser(ctx, database.GetIssuesByUserParams{
+	var repoIds []pgtype.UUID
+
+	if queryParams.RepoIds != nil {
+		for _, id := range *queryParams.RepoIds {
+			var repoId pgtype.UUID
+			if err := repoId.Scan(id); err != nil {
+				return 400, err
+			}
+			repoIds = append(repoIds, repoId)
+		}
+	}
+	issues, err := store.Queries.GetFilteredIssues(ctx, database.GetFilteredIssuesParams{
 		UserID:          userId,
+		FilterRepoIds:   repoIds,
+		FilterCreatedAt: ToTimestamptz(queryParams.CreatedAt),
 		CursorRelevancy: cursor.Relevancy,
 		CursorCreatedAt: cursor.CreatedAt,
 		CursorID:        cursor.ID,
 		PageLimit:       int32(page_limit) + 1,
 	})
 	if err != nil {
+		log.Println(err)
 		return 500, err
 	}
 

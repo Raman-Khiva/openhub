@@ -11,9 +11,12 @@ export type Issue = {
   title: string
   url: string
   state: "open" | "closed"
+  repoId?: string
   repo: string // "owner/name"
   author?: string
   updatedAt?: string // pre-formatted, e.g. "27m ago"
+  createdAt?: string // ISO timestamp, kept for date filtering
+  updatedAtDate?: string // ISO timestamp, kept for date filtering
   excerpt?: string
   /** Present only when the issue has been classified. */
   relevancy?: number

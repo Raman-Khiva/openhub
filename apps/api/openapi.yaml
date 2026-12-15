@@ -85,7 +85,6 @@ components:
         uniqueItems: true
         items:
           type: string
-          format: uuid
   schemas:
     ClassifiedIssue:
       allOf:

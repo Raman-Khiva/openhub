@@ -6,6 +6,19 @@ info:
   description: <h2>This is contract of Openhub's API
 
 paths:
+  /issues:
+    get:
+      description: Get Paginated List of issues supporting differnt filters with query params
+      parameters:
+        - $ref: "#/components/parameters/RepoIds"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/CreatedAt"
+      responses:
+        "200":
+          $res: "#/components/responses/IssuesResponse"
+        default:
+          $ref: "#/components/responses/ErrorResponse"
+
   /classifications:
     get:
       description: Get Paginated List of classfications sorted by relevancy in descending order
@@ -48,7 +61,44 @@ paths:
           $ref: "#/components/responses/ErrorResponse"
 
 components:
+  parameters:
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+    CreatedAt:
+      name: createdAt
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date-time
+    RepoIds:
+      name: repoIds
+      in: query
+      required: false
+      schema:
+        type: array
+        maxItems: 50
+        uniqueItems: true
+        items:
+          type: string
   schemas:
+    ClassifiedIssue:
+      allOf:
+        - $ref: "#/components/schemas/Issue"
+        - type: object
+          properties:
+            relevancy:
+              type: integer
+              minimum: 0
+              maximum: 100
+            difficulty:
+              type: string
+            reason:
+              type: string
     Classification:
       type: object
       required:
@@ -201,7 +251,7 @@ components:
               data:
                 type: array
                 items:
-                  $ref: "#/components/schemas/Issue"
+                  $ref: "#/components/schemas/ClassifiedIssue"
               meta:
                 $ref: "#/components/schemas/PaginationMetaData"
       #------

@@ -1,5 +1,12 @@
 "use client"
-import { RefreshCwIcon, TagIcon, XIcon } from "lucide-react"
+import {
+  CalendarIcon,
+  FolderGit2Icon,
+  ListFilterIcon,
+  RefreshCwIcon,
+  TagIcon,
+  XIcon,
+} from "lucide-react"
 import { Avatar, AvatarFallback } from "@workspace/ui/components/avatar"
 import { Badge } from "@workspace/ui/components/badge"
 import { Button } from "@workspace/ui/components/button"
@@ -19,10 +26,16 @@ import {
 } from "@workspace/ui/components/sheet"
 import { Separator } from "@workspace/ui/components/separator"
 import { Toggle } from "@workspace/ui/components/toggle"
+import { Checkbox } from "@workspace/ui/components/checkbox"
+import { Input } from "@workspace/ui/components/input"
+import { Label } from "@workspace/ui/components/label"
+import { ScrollArea } from "@workspace/ui/components/scroll-area"
 import {
   useGetIssuesInfiniteQuery,
   type ApiIssue,
+  type GetIssuesQueryArg,
 } from "@/features/issues/issues.api"
+import { useGetReposInfiniteQuery } from "@/features/repos/repos.api"
 import { timeAgo } from "./data"
 import {
   FeedHeader,
@@ -116,6 +129,31 @@ function nonEmptyStrings(values?: string[]): string[] {
   return (values ?? []).map((value) => value.trim()).filter(Boolean)
 }
 
+function validDateTime(value?: string): string | undefined {
+  if (!value) return undefined
+  const ms = new Date(value).getTime()
+  return Number.isFinite(ms) && ms > 0 && new Date(ms).getUTCFullYear() >= 2000
+    ? value
+    : undefined
+}
+
+function dateInputValue(iso?: string): string {
+  const valid = validDateTime(iso)
+  return valid ? valid.slice(0, 10) : ""
+}
+
+function formatDateInput(value: string): string {
+  if (!value) return ""
+  const date = new Date(`${value}T00:00:00`)
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })
+}
+
 /** One-line preview of the GitHub body (markdown fences/code collapsed). */
 function bodyPreview(body?: string): string {
   const text = (body ?? "")
@@ -136,7 +174,8 @@ type ClassificationLike = {
 
 function toIssueCard(
   apiIssue: ApiIssue,
-  classification?: ClassificationLike
+  classification?: ClassificationLike,
+  repoLabel?: string
 ): Issue {
   const excerpt = bodyPreview(apiIssue.body)
   const labels = nonEmptyStrings(apiIssue.labels)
@@ -158,12 +197,16 @@ function toIssueCard(
     title: apiIssue.title?.trim() ? apiIssue.title : "Untitled issue",
     url: apiIssue.url?.trim() ? apiIssue.url : "#",
     state: apiIssue.state.trim().toLowerCase() === "closed" ? "closed" : "open",
-    repo: repoLabelFromUrl(apiIssue.url) ?? "Repository unavailable",
+    repoId: apiIssue.repo_id,
+    repo:
+      repoLabel ?? repoLabelFromUrl(apiIssue.url) ?? "Repository unavailable",
     author: apiIssue.author?.trim() ? apiIssue.author : FALLBACK_AUTHOR,
     updatedAt:
       timeAgo(apiIssue.updated_at) ||
       timeAgo(apiIssue.created_at) ||
       FALLBACK_UPDATED_AT,
+    createdAt: validDateTime(apiIssue.created_at),
+    updatedAtDate: validDateTime(apiIssue.updated_at),
     excerpt: excerpt || FALLBACK_EXCERPT,
     relevancy,
     difficulty,
@@ -183,7 +226,68 @@ function toIssueCard(
   }
 }
 
+type RepoOption = {
+  id: string
+  label: string
+  count: number
+}
+
 export default function WorkspaceFeedPage() {
+  const [query, setQuery] = useState("")
+  const [sort, setSort] = useState<Sort>("best-match")
+  const [selectedFilters, setSelectedFilters] = useState<ReadonlySet<string>>(
+    () => new Set()
+  )
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [dateFrom, setDateFrom] = useState("")
+  const [dateTo, setDateTo] = useState("")
+  const [selectedRepoIds, setSelectedRepoIds] = useState<ReadonlySet<string>>(
+    () => new Set()
+  )
+
+  const issuesQueryArg = useMemo<GetIssuesQueryArg>(() => {
+    const states = FILTER_OPTIONS.filter((filter) =>
+      selectedFilters.has(filter.key)
+    )
+      .map((filter) => filter.key)
+      .filter((key) => key.startsWith("state:"))
+      .map((key) => key.slice("state:".length))
+    const difficulties = FILTER_OPTIONS.filter((filter) =>
+      selectedFilters.has(filter.key)
+    )
+      .map((filter) => filter.key)
+      .filter((key) => key.startsWith("difficulty:"))
+      .map((key) => key.slice("difficulty:".length).toLowerCase())
+    const labels = selectedFilters.has("label:help-wanted")
+      ? ["help wanted"]
+      : []
+    const skills = FILTER_OPTIONS.filter((filter) =>
+      selectedFilters.has(filter.key)
+    )
+      .map((filter) => filter.key)
+      .filter((key) => key.startsWith("skill:"))
+      .map((key) => key.slice("skill:".length))
+    const hasAssigned = selectedFilters.has("assigned:true")
+    const hasUnassigned = selectedFilters.has("assigned:false")
+
+    return {
+      query: query.trim(),
+      sort,
+      repoIds: selectedRepoIds.size > 0 ? [...selectedRepoIds] : undefined,
+      createdAt: dateFrom
+        ? new Date(`${dateFrom}T00:00:00`).toISOString()
+        : undefined,
+      createdBefore: dateTo
+        ? new Date(`${dateTo}T23:59:59.999`).toISOString()
+        : undefined,
+      states: states.length > 0 ? states : undefined,
+      difficulties: difficulties.length > 0 ? difficulties : undefined,
+      labels: labels.length > 0 ? labels : undefined,
+      skills: skills.length > 0 ? skills : undefined,
+      assigned: hasAssigned === hasUnassigned ? undefined : hasAssigned,
+    }
+  }, [dateFrom, dateTo, query, selectedFilters, selectedRepoIds, sort])
+
   const {
     issues,
     isLoading,
@@ -193,7 +297,7 @@ export default function WorkspaceFeedPage() {
     fetchNextPage,
     isError,
     refetch,
-  } = useGetIssuesInfiniteQuery(undefined, {
+  } = useGetIssuesInfiniteQuery(issuesQueryArg, {
     selectFromResult: (result) => ({
       ...result,
       issues: result.data?.pages.flatMap((page) => page.data) ?? [],
@@ -203,20 +307,47 @@ export default function WorkspaceFeedPage() {
   const { isLoading: isClassificationsLoading } =
     useGetClassificationsInfiniteQuery()
 
+  const { repos: fetchedRepos, isLoading: isReposLoading } =
+    useGetReposInfiniteQuery(undefined, {
+      selectFromResult: (result) => ({
+        ...result,
+        repos: result.data?.pages.flatMap((page) => page.data) ?? [],
+      }),
+    })
+
   const classificationsMap = useSelector((store: RootState) =>
     selectClassificationsMap(store)
   )
 
+  const repoLabelById = useMemo(() => {
+    const labels = new Map<string, string>()
+    for (const repo of fetchedRepos) {
+      labels.set(
+        repo.id,
+        repo.owner?.trim() && repo.name?.trim()
+          ? `${repo.owner}/${repo.name}`
+          : (repo.organisation?.trim() ?? repo.id)
+      )
+    }
+    return labels
+  }, [fetchedRepos])
+
   const issueCards = useMemo(
     () =>
-      issues.map((issue) => toIssueCard(issue, classificationsMap[issue.id])),
-    [issues, classificationsMap]
+      issues.map((issue) =>
+        toIssueCard(
+          issue,
+          classificationsMap[issue.id],
+          repoLabelById.get(issue.repo_id)
+        )
+      ),
+    [issues, classificationsMap, repoLabelById]
   )
   const [savedIssueIds, setSavedIssueIds] = useState<ReadonlySet<string>>(
     () => new Set()
   )
   const toggleSaved = (card: Issue) => {
-    const key = `${card.repo}#${card.number}`
+    const key = `${card.repoId ?? card.repo}#${card.number}`
     setSavedIssueIds((current) => {
       const next = new Set(current)
       if (next.has(key)) next.delete(key)
@@ -225,31 +356,80 @@ export default function WorkspaceFeedPage() {
     })
   }
 
-  const [query, setQuery] = useState("")
-  const [sort, setSort] = useState<Sort>("best-match")
-  const [selectedFilters, setSelectedFilters] = useState<ReadonlySet<string>>(
-    () => new Set()
-  )
-  const [filtersOpen, setFiltersOpen] = useState(false)
+  const repoOptions = useMemo<RepoOption[]>(() => {
+    const counts = new Map<string, number>()
+    for (const issue of issueCards) {
+      const repoId = issue.repoId ?? issue.repo
+      counts.set(repoId, (counts.get(repoId) ?? 0) + 1)
+    }
 
-  const repoCount = useMemo(
-    () => new Set(issueCards.map((issue) => issue.repo)).size,
-    [issueCards]
-  )
+    const optionsById = new Map<string, RepoOption>()
+    for (const repo of fetchedRepos) {
+      optionsById.set(repo.id, {
+        id: repo.id,
+        label: repoLabelById.get(repo.id) ?? repo.id,
+        count: counts.get(repo.id) ?? 0,
+      })
+    }
+    for (const issue of issueCards) {
+      const repoId = issue.repoId ?? issue.repo
+      if (!optionsById.has(repoId)) {
+        optionsById.set(repoId, {
+          id: repoId,
+          label: issue.repo,
+          count: counts.get(repoId) ?? 0,
+        })
+      }
+    }
+
+    return [...optionsById.values()].sort((a, b) =>
+      a.label.localeCompare(b.label)
+    )
+  }, [fetchedRepos, issueCards, repoLabelById])
+
+  const repoCount = repoOptions.length
   const openIssueCount = useMemo(
     () => issueCards.filter((issue) => issue.state === "open").length,
     [issueCards]
   )
 
-  const activeFilters = useMemo<ActiveFilter[]>(
-    () =>
-      FILTER_OPTIONS.filter((filter) => selectedFilters.has(filter.key)).map(
-        (filter) => ({ key: filter.key, label: filter.label })
-      ),
-    [selectedFilters]
-  )
+  const activeFilters = useMemo<ActiveFilter[]>(() => {
+    const filters: ActiveFilter[] = FILTER_OPTIONS.filter((filter) =>
+      selectedFilters.has(filter.key)
+    ).map((filter) => ({ key: filter.key, label: filter.label }))
+
+    if (dateFrom || dateTo) {
+      const fromLabel = dateFrom ? formatDateInput(dateFrom) : "any date"
+      const toLabel = dateTo ? formatDateInput(dateTo) : "any date"
+      filters.push({
+        key: "date-range",
+        label: `Date: ${fromLabel} to ${toLabel}`,
+      })
+    }
+
+    for (const repoId of selectedRepoIds) {
+      const repo = repoOptions.find((option) => option.id === repoId)
+      filters.push({
+        key: `repo:${repoId}`,
+        label: `Repo: ${repo?.label ?? repoId}`,
+      })
+    }
+
+    return filters
+  }, [dateFrom, dateTo, repoOptions, selectedFilters, selectedRepoIds])
+
+  const railFilterCount = (dateFrom || dateTo ? 1 : 0) + selectedRepoIds.size
 
   const toggleFilter = (key: string) => {
+    if (key === "date-range") {
+      setDateFrom("")
+      setDateTo("")
+      return
+    }
+    if (key.startsWith("repo:")) {
+      toggleRepo(key.slice("repo:".length))
+      return
+    }
     setSelectedFilters((current) => {
       const next = new Set(current)
       if (next.has(key)) next.delete(key)
@@ -258,14 +438,45 @@ export default function WorkspaceFeedPage() {
     })
   }
 
+  const toggleRepo = (repoId: string) => {
+    setSelectedRepoIds((current) => {
+      const next = new Set(current)
+      if (next.has(repoId)) next.delete(repoId)
+      else next.add(repoId)
+      return next
+    })
+  }
+
+  const clearRailFilters = () => {
+    setDateFrom("")
+    setDateTo("")
+    setSelectedRepoIds(new Set())
+  }
+
   const clearFilters = () => {
     setQuery("")
     setSelectedFilters(new Set())
+    clearRailFilters()
   }
 
   const visibleIssueCards = useMemo(() => {
     const needle = query.trim().toLowerCase()
+    const fromMs = dateFrom ? Date.parse(`${dateFrom}T00:00:00`) : undefined
+    const toMs = dateTo ? Date.parse(`${dateTo}T23:59:59.999`) : undefined
     const filtered = issueCards.filter((issue) => {
+      if (
+        selectedRepoIds.size > 0 &&
+        !selectedRepoIds.has(issue.repoId ?? issue.repo)
+      )
+        return false
+
+      if (fromMs !== undefined || toMs !== undefined) {
+        const issueMs = Date.parse(issue.updatedAtDate ?? issue.createdAt ?? "")
+        if (!Number.isFinite(issueMs)) return false
+        if (fromMs !== undefined && issueMs < fromMs) return false
+        if (toMs !== undefined && issueMs > toMs) return false
+      }
+
       if (needle) {
         const haystack = [
           issue.title,
@@ -333,7 +544,15 @@ export default function WorkspaceFeedPage() {
       }
       return (b.relevancy ?? -1) - (a.relevancy ?? -1)
     })
-  }, [issueCards, query, selectedFilters, sort])
+  }, [
+    dateFrom,
+    dateTo,
+    issueCards,
+    query,
+    selectedFilters,
+    selectedRepoIds,
+    sort,
+  ])
 
   const bottomRef = useRef<HTMLDivElement>(null)
 
@@ -421,9 +640,11 @@ export default function WorkspaceFeedPage() {
               <div className="space-y-3">
                 {visibleIssueCards.map((issue) => (
                   <IssueCard
-                    key={`${issue.repo}#${issue.number}`}
+                    key={`${issue.repoId ?? issue.repo}#${issue.number}`}
                     issue={issue}
-                    saved={savedIssueIds.has(`${issue.repo}#${issue.number}`)}
+                    saved={savedIssueIds.has(
+                      `${issue.repoId ?? issue.repo}#${issue.number}`
+                    )}
                     onToggleSave={toggleSaved}
                     loading={
                       isClassificationsLoading &&
@@ -482,6 +703,139 @@ export default function WorkspaceFeedPage() {
               <div className="rounded-md bg-info/12 p-2 text-info-foreground">
                 <TagIcon className="size-4" />
               </div>
+            </CardContent>
+          </Card>
+
+          <Card className="ring-1 ring-border/70">
+            <CardHeader>
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="flex items-center gap-2 text-sm">
+                  <ListFilterIcon className="size-4 text-muted-foreground" />
+                  Filters
+                </CardTitle>
+                {railFilterCount > 0 ? (
+                  <Badge size="sm" variant="secondary">
+                    {railFilterCount}
+                  </Badge>
+                ) : null}
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-5 text-sm">
+              <div className="space-y-2.5">
+                <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                  <CalendarIcon className="size-3.5" />
+                  Date updated
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
+                    <Label htmlFor="feed-date-from" className="text-xs">
+                      From
+                    </Label>
+                    <Input
+                      id="feed-date-from"
+                      type="date"
+                      value={dateFrom}
+                      max={dateTo || undefined}
+                      onChange={(event) => setDateFrom(event.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="feed-date-to" className="text-xs">
+                      To
+                    </Label>
+                    <Input
+                      id="feed-date-to"
+                      type="date"
+                      value={dateTo}
+                      min={dateFrom || undefined}
+                      onChange={(event) => setDateTo(event.target.value)}
+                    />
+                  </div>
+                </div>
+                {dateFrom && dateTo && dateFrom > dateTo ? (
+                  <p
+                    className="text-xs text-destructive-foreground"
+                    role="alert"
+                  >
+                    The end date must be after the start date.
+                  </p>
+                ) : null}
+              </div>
+
+              <Separator />
+
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                    <FolderGit2Icon className="size-3.5" />
+                    Repositories
+                  </p>
+                  <span className="text-xs text-muted-foreground">
+                    {selectedRepoIds.size > 0
+                      ? `${selectedRepoIds.size} selected`
+                      : "All"}
+                  </span>
+                </div>
+
+                {repoOptions.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    {isLoading || isReposLoading
+                      ? "Loading repositories…"
+                      : "No repositories in the loaded issues yet."}
+                  </p>
+                ) : (
+                  <ScrollArea className="max-h-56 pr-2">
+                    <div className="space-y-1">
+                      {repoOptions.map(({ id, label, count }) => {
+                        const checkboxId = `repo-filter-${id.replace(
+                          /[^a-zA-Z0-9_-]/g,
+                          "-"
+                        )}`
+                        return (
+                          <div
+                            key={id}
+                            className="flex items-center gap-2 rounded-md px-1 py-1 hover:bg-accent/60"
+                          >
+                            <Checkbox
+                              id={checkboxId}
+                              checked={selectedRepoIds.has(id)}
+                              onCheckedChange={() => toggleRepo(id)}
+                              aria-label={`Filter by ${label}`}
+                            />
+                            <Label
+                              htmlFor={checkboxId}
+                              className="min-w-0 flex-1 cursor-pointer truncate font-normal"
+                              title={label}
+                            >
+                              {label}
+                            </Label>
+                            <Badge
+                              size="sm"
+                              variant="secondary"
+                              className="tabular-nums"
+                            >
+                              {count}
+                            </Badge>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </ScrollArea>
+                )}
+              </div>
+
+              {railFilterCount > 0 ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="w-full"
+                  onClick={clearRailFilters}
+                >
+                  <XIcon />
+                  Clear date and repo filters
+                </Button>
+              ) : null}
             </CardContent>
           </Card>
 

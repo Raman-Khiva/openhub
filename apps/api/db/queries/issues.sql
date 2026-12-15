@@ -148,7 +148,7 @@ WHERE
   ) 
   AND (
     sqlc.narg(filter_created_at)::timestamptz IS NULL
-      OR i.created_at >= sqlc.narg(filter_created_at)::timestampz
+      OR i.created_at >= sqlc.narg(filter_created_at)::timestamptz
   ) 
   AND (
     sqlc.narg(filter_repo_ids)::uuid[] IS NULL

@@ -343,7 +343,7 @@ func classifyIssuesWorker(ctx context.Context) {
 func syncIssuesWorker(ctx context.Context) {
 	workerName := "<SYNC ISSUES WORKER> "
 	log.Printf("%s Started Successfully.... %s", workerName, "\n")
-	ticker := time.NewTicker(time.Second * 30)
+	ticker := time.NewTicker(time.Second * 100)
 
 	defer ticker.Stop()
 
@@ -451,7 +451,7 @@ func saveClassificationsToDB(classifications *ClassificationResponse, userId pgt
 }
 
 func ClassifyIssues(ctx context.Context) (int64, error) {
-	issues, err := store.Queries.SelectIssuesForClassification(ctx, 4)
+	issues, err := store.Queries.SelectIssuesForClassification(ctx, 1)
 	if err != nil {
 		return 0, err
 	}
