@@ -26,10 +26,19 @@ import {
 } from "@workspace/ui/components/sheet"
 import { Separator } from "@workspace/ui/components/separator"
 import { Toggle } from "@workspace/ui/components/toggle"
-import { Checkbox } from "@workspace/ui/components/checkbox"
+import {
+  Combobox,
+  ComboboxChips,
+  ComboboxChipsInput,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxValue,
+  useComboboxAnchor,
+} from "@workspace/ui/components/combobox"
 import { Input } from "@workspace/ui/components/input"
 import { Label } from "@workspace/ui/components/label"
-import { ScrollArea } from "@workspace/ui/components/scroll-area"
 import {
   useGetIssuesInfiniteQuery,
   type ApiIssue,
@@ -239,11 +248,11 @@ export default function WorkspaceFeedPage() {
     () => new Set()
   )
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [dateFrom, setDateFrom] = useState("")
-  const [dateTo, setDateTo] = useState("")
+  const [createdOnOrAfter, setCreatedOnOrAfter] = useState("")
   const [selectedRepoIds, setSelectedRepoIds] = useState<ReadonlySet<string>>(
     () => new Set()
   )
+  const repoComboboxAnchor = useComboboxAnchor()
 
   const issuesQueryArg = useMemo<GetIssuesQueryArg>(() => {
     const states = FILTER_OPTIONS.filter((filter) =>
@@ -274,11 +283,8 @@ export default function WorkspaceFeedPage() {
       query: query.trim(),
       sort,
       repoIds: selectedRepoIds.size > 0 ? [...selectedRepoIds] : undefined,
-      createdAt: dateFrom
-        ? new Date(`${dateFrom}T00:00:00`).toISOString()
-        : undefined,
-      createdBefore: dateTo
-        ? new Date(`${dateTo}T23:59:59.999`).toISOString()
+      createdAt: createdOnOrAfter
+        ? new Date(`${createdOnOrAfter}T00:00:00`).toISOString()
         : undefined,
       states: states.length > 0 ? states : undefined,
       difficulties: difficulties.length > 0 ? difficulties : undefined,
@@ -286,7 +292,7 @@ export default function WorkspaceFeedPage() {
       skills: skills.length > 0 ? skills : undefined,
       assigned: hasAssigned === hasUnassigned ? undefined : hasAssigned,
     }
-  }, [dateFrom, dateTo, query, selectedFilters, selectedRepoIds, sort])
+  }, [createdOnOrAfter, query, selectedFilters, selectedRepoIds, sort])
 
   const {
     issues,
@@ -398,12 +404,10 @@ export default function WorkspaceFeedPage() {
       selectedFilters.has(filter.key)
     ).map((filter) => ({ key: filter.key, label: filter.label }))
 
-    if (dateFrom || dateTo) {
-      const fromLabel = dateFrom ? formatDateInput(dateFrom) : "any date"
-      const toLabel = dateTo ? formatDateInput(dateTo) : "any date"
+    if (createdOnOrAfter) {
       filters.push({
-        key: "date-range",
-        label: `Date: ${fromLabel} to ${toLabel}`,
+        key: "created-on-or-after",
+        label: `Since ${formatDateInput(createdOnOrAfter)}`,
       })
     }
 
@@ -416,14 +420,13 @@ export default function WorkspaceFeedPage() {
     }
 
     return filters
-  }, [dateFrom, dateTo, repoOptions, selectedFilters, selectedRepoIds])
+  }, [createdOnOrAfter, repoOptions, selectedFilters, selectedRepoIds])
 
-  const railFilterCount = (dateFrom || dateTo ? 1 : 0) + selectedRepoIds.size
+  const railFilterCount = (createdOnOrAfter ? 1 : 0) + selectedRepoIds.size
 
   const toggleFilter = (key: string) => {
-    if (key === "date-range") {
-      setDateFrom("")
-      setDateTo("")
+    if (key === "created-on-or-after") {
+      setCreatedOnOrAfter("")
       return
     }
     if (key.startsWith("repo:")) {
@@ -448,8 +451,7 @@ export default function WorkspaceFeedPage() {
   }
 
   const clearRailFilters = () => {
-    setDateFrom("")
-    setDateTo("")
+    setCreatedOnOrAfter("")
     setSelectedRepoIds(new Set())
   }
 
@@ -461,8 +463,9 @@ export default function WorkspaceFeedPage() {
 
   const visibleIssueCards = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    const fromMs = dateFrom ? Date.parse(`${dateFrom}T00:00:00`) : undefined
-    const toMs = dateTo ? Date.parse(`${dateTo}T23:59:59.999`) : undefined
+    const fromMs = createdOnOrAfter
+      ? Date.parse(`${createdOnOrAfter}T00:00:00`)
+      : undefined
     const filtered = issueCards.filter((issue) => {
       if (
         selectedRepoIds.size > 0 &&
@@ -470,11 +473,9 @@ export default function WorkspaceFeedPage() {
       )
         return false
 
-      if (fromMs !== undefined || toMs !== undefined) {
-        const issueMs = Date.parse(issue.updatedAtDate ?? issue.createdAt ?? "")
-        if (!Number.isFinite(issueMs)) return false
-        if (fromMs !== undefined && issueMs < fromMs) return false
-        if (toMs !== undefined && issueMs > toMs) return false
+      if (fromMs !== undefined) {
+        const issueMs = Date.parse(issue.createdAt ?? "")
+        if (!Number.isFinite(issueMs) || issueMs < fromMs) return false
       }
 
       if (needle) {
@@ -545,8 +546,7 @@ export default function WorkspaceFeedPage() {
       return (b.relevancy ?? -1) - (a.relevancy ?? -1)
     })
   }, [
-    dateFrom,
-    dateTo,
+    createdOnOrAfter,
     issueCards,
     query,
     selectedFilters,
@@ -709,65 +709,44 @@ export default function WorkspaceFeedPage() {
           <Card className="ring-1 ring-border/70">
             <CardHeader>
               <div className="flex items-center justify-between gap-2">
-                <CardTitle className="flex items-center gap-2 text-sm">
-                  <ListFilterIcon className="size-4 text-muted-foreground" />
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <ListFilterIcon className="size-4.5 text-muted-foreground" />
                   Filters
                 </CardTitle>
                 {railFilterCount > 0 ? (
-                  <Badge size="sm" variant="secondary">
+                  <Badge variant="secondary" className="tabular-nums">
                     {railFilterCount}
                   </Badge>
                 ) : null}
               </div>
             </CardHeader>
-            <CardContent className="space-y-5 text-sm">
+            <CardContent className="space-y-6 text-sm">
               <div className="space-y-2.5">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                  <CalendarIcon className="size-3.5" />
-                  Date updated
+                <Label
+                  htmlFor="feed-date-from"
+                  className="flex items-center gap-2 text-sm font-medium"
+                >
+                  <CalendarIcon className="size-4 text-muted-foreground" />
+                  Created on or after
+                </Label>
+                <Input
+                  id="feed-date-from"
+                  type="date"
+                  value={createdOnOrAfter}
+                  onChange={(event) => setCreatedOnOrAfter(event.target.value)}
+                  className="h-10 text-sm transition-[border-color,box-shadow] duration-200 motion-reduce:transition-none"
+                />
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Matches the API’s `createdAt` filter.
                 </p>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="space-y-1">
-                    <Label htmlFor="feed-date-from" className="text-xs">
-                      From
-                    </Label>
-                    <Input
-                      id="feed-date-from"
-                      type="date"
-                      value={dateFrom}
-                      max={dateTo || undefined}
-                      onChange={(event) => setDateFrom(event.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="feed-date-to" className="text-xs">
-                      To
-                    </Label>
-                    <Input
-                      id="feed-date-to"
-                      type="date"
-                      value={dateTo}
-                      min={dateFrom || undefined}
-                      onChange={(event) => setDateTo(event.target.value)}
-                    />
-                  </div>
-                </div>
-                {dateFrom && dateTo && dateFrom > dateTo ? (
-                  <p
-                    className="text-xs text-destructive-foreground"
-                    role="alert"
-                  >
-                    The end date must be after the start date.
-                  </p>
-                ) : null}
               </div>
 
               <Separator />
 
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-                    <FolderGit2Icon className="size-3.5" />
+                  <p className="flex items-center gap-2 text-sm font-medium">
+                    <FolderGit2Icon className="size-4 text-muted-foreground" />
                     Repositories
                   </p>
                   <span className="text-xs text-muted-foreground">
@@ -778,49 +757,80 @@ export default function WorkspaceFeedPage() {
                 </div>
 
                 {repoOptions.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-sm text-muted-foreground">
                     {isLoading || isReposLoading
                       ? "Loading repositories…"
                       : "No repositories in the loaded issues yet."}
                   </p>
                 ) : (
-                  <ScrollArea className="max-h-56 pr-2">
-                    <div className="space-y-1">
-                      {repoOptions.map(({ id, label, count }) => {
-                        const checkboxId = `repo-filter-${id.replace(
-                          /[^a-zA-Z0-9_-]/g,
-                          "-"
-                        )}`
-                        return (
-                          <div
-                            key={id}
-                            className="flex items-center gap-2 rounded-md px-1 py-1 hover:bg-accent/60"
-                          >
-                            <Checkbox
-                              id={checkboxId}
-                              checked={selectedRepoIds.has(id)}
-                              onCheckedChange={() => toggleRepo(id)}
-                              aria-label={`Filter by ${label}`}
-                            />
-                            <Label
-                              htmlFor={checkboxId}
-                              className="min-w-0 flex-1 cursor-pointer truncate font-normal"
-                              title={label}
-                            >
-                              {label}
-                            </Label>
-                            <Badge
-                              size="sm"
-                              variant="secondary"
-                              className="tabular-nums"
-                            >
-                              {count}
-                            </Badge>
-                          </div>
+                  <div ref={repoComboboxAnchor}>
+                    <Combobox
+                      multiple
+                      items={repoOptions}
+                      value={repoOptions.filter((option) =>
+                        selectedRepoIds.has(option.id)
+                      )}
+                      onValueChange={(values) =>
+                        setSelectedRepoIds(
+                          new Set(
+                            (values ?? []).map(
+                              (option) => (option as RepoOption).id
+                            )
+                          )
                         )
-                      })}
-                    </div>
-                  </ScrollArea>
+                      }
+                      itemToStringLabel={(option) =>
+                        (option as RepoOption).label
+                      }
+                      itemToStringValue={(option) => (option as RepoOption).id}
+                    >
+                      <ComboboxChips className="min-h-10 text-sm transition-[border-color,box-shadow] duration-200 motion-reduce:transition-none">
+                        <ComboboxValue>
+                          {(values: RepoOption[]) =>
+                            values.map((option) => (
+                              <span key={option.id} className="truncate">
+                                {option.label}
+                              </span>
+                            ))
+                          }
+                        </ComboboxValue>
+                        <ComboboxChipsInput
+                          placeholder={
+                            selectedRepoIds.size > 0
+                              ? "Add repository…"
+                              : "Search repositories…"
+                          }
+                          aria-label="Search repositories"
+                          className="h-7 text-sm"
+                        />
+                      </ComboboxChips>
+                      <ComboboxContent
+                        anchor={repoComboboxAnchor}
+                        className="transition-opacity duration-150 motion-reduce:transition-none"
+                      >
+                        <ComboboxList className="max-h-72 text-sm">
+                          {repoOptions.map((option) => (
+                            <ComboboxItem
+                              key={option.id}
+                              value={option}
+                              className="min-h-9 py-1.5 text-sm transition-colors duration-150 motion-reduce:transition-none"
+                            >
+                              <span
+                                className="min-w-0 flex-1 truncate"
+                                title={option.label}
+                              >
+                                {option.label}
+                              </span>
+                              <span className="text-xs text-muted-foreground tabular-nums">
+                                {option.count}
+                              </span>
+                            </ComboboxItem>
+                          ))}
+                          <ComboboxEmpty>No repositories found.</ComboboxEmpty>
+                        </ComboboxList>
+                      </ComboboxContent>
+                    </Combobox>
+                  </div>
                 )}
               </div>
 
@@ -829,7 +839,7 @@ export default function WorkspaceFeedPage() {
                   type="button"
                   size="sm"
                   variant="ghost"
-                  className="w-full"
+                  className="w-full transition-colors duration-200 motion-reduce:transition-none"
                   onClick={clearRailFilters}
                 >
                   <XIcon />

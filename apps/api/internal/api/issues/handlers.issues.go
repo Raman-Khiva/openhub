@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"log"
 	"time"
 
@@ -64,17 +65,31 @@ func GetIssues(c *gin.Context) (int, error) {
 	ctx := context.Background()
 	page_limit := 30
 
+	// get userId from request
+	var userId pgtype.UUID
+	userIdFromReq, _ := repos.GetBearerToken(c)
+	_ = userId.Scan(userIdFromReq)
+
+	// get string of query params (sorted)
+	queryParamsString := c.Request.URL.Query().Encode()
+
+	// build cacheKey
+	cacheKey := fmt.Sprintf("issues:%s:%s", userIdFromReq, queryParamsString)
+
+	// check cache
+	data, err := store.Cache.Get(ctx, cacheKey).Bytes()
+	if err == nil {
+		c.Data(200, "application/json", data)
+		return 200, nil
+	}
+
+	// get query params from request
 	var queryParams contract.GetIssuesParams
 	if err := c.ShouldBindQuery(&queryParams); err != nil {
 		return 400, err
 	}
 
 	cursor, _ := DecodeIssueCursor(queryParams.Cursor)
-	var userId pgtype.UUID
-	userIdFromReq, _ := repos.GetBearerToken(c)
-
-	_ = userId.Scan(userIdFromReq)
-
 	var repoIds []pgtype.UUID
 
 	if queryParams.RepoIds != nil {
@@ -164,7 +179,12 @@ func GetIssues(c *gin.Context) (int, error) {
 		response.Data = append(response.Data, issueOut)
 	}
 
-	c.JSON(200, response)
+	jsonResponse, err := json.Marshal(response)
+	if err != nil {
+		return 500, err
+	}
+	_ = store.Cache.Set(ctx, cacheKey, jsonResponse, 30*time.Second)
+	c.Data(200, "application/json", jsonResponse)
 
 	return 200, nil
 }

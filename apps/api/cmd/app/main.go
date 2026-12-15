@@ -18,6 +18,7 @@ import (
 	"github.com/Raman-Khiva/openhub/internal/api/contract"
 	"github.com/Raman-Khiva/openhub/internal/api/issues"
 	"github.com/Raman-Khiva/openhub/internal/api/repos"
+	"github.com/Raman-Khiva/openhub/internal/cache"
 	"github.com/Raman-Khiva/openhub/internal/database"
 	"github.com/Raman-Khiva/openhub/internal/store"
 	"github.com/gin-contrib/cors"
@@ -682,6 +683,12 @@ func main() {
 
 	// initialize database store.Queries
 	store.Queries = database.New(pool)
+	// initialize redis client
+	redisClient, err := cache.New(ctx, os.Getenv("OPENHUB_REDIS_URL"))
+	if err != nil {
+		log.Fatal(err)
+	}
+	store.Cache = redisClient
 
 	go syncIssuesWorker(ctx)
 	go classifyIssuesWorker(ctx)

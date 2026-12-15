@@ -109,24 +109,16 @@ export function FeedAsideSkeleton() {
         <CardHeader>
           <Skeleton className="h-4 w-24" />
         </CardHeader>
-        <CardContent className="space-y-5">
+        <CardContent className="space-y-6">
           <div className="space-y-2.5">
-            <Skeleton className="h-3 w-20" />
-            <div className="grid grid-cols-2 gap-2">
-              <Skeleton className="h-8 w-full rounded-lg" />
-              <Skeleton className="h-8 w-full rounded-lg" />
-            </div>
+            <Skeleton className="h-4 w-36" />
+            <Skeleton className="h-10 w-full rounded-lg" />
+            <Skeleton className="h-3 w-48" />
           </div>
           <Separator />
           <div className="space-y-2.5">
-            <Skeleton className="h-3 w-24" />
-            {Array.from({ length: 4 }).map((_, index) => (
-              <div key={index} className="flex items-center gap-2">
-                <Skeleton className="size-4 rounded-[4px]" />
-                <Skeleton className="h-3.5 flex-1" />
-                <Skeleton className="h-4 w-8 rounded-sm" />
-              </div>
-            ))}
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-10 w-full rounded-lg" />
           </div>
         </CardContent>
       </Card>
