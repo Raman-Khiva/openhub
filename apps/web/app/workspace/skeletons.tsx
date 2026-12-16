@@ -316,6 +316,24 @@ export function ContributionCardSkeleton() {
   )
 }
 
+/**
+ * Scoped fallback for only the dynamic issue-list region.
+ * Used as the Suspense fallback around <WorkspaceIssueList /> so the
+ * static page shell (header, filters, right rail) paints immediately.
+ */
+export function IssueListSkeleton() {
+  return (
+    <div className="space-y-3" aria-busy="true" aria-label="Loading issues">
+      <IssueCardSkeleton />
+      <IssueCardSkeleton />
+      <IssueCardSkeleton />
+      <span role="status" className="sr-only">
+        Loading issues…
+      </span>
+    </div>
+  )
+}
+
 /** Mirrors the redesigned article issue card: top context, title, excerpt, chips, footer. */
 export function IssueCardSkeleton() {
   return (

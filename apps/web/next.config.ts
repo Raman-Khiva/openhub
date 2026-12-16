@@ -2,7 +2,7 @@ import type { NextConfig } from "next"
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@workspace/ui"],
-  output: "standalone",
+  output: "export",
   images: {
     unoptimized: true,
   },
