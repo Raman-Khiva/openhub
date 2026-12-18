@@ -18,21 +18,25 @@ type Classification struct {
 
 // ClassifiedIssue defines model for ClassifiedIssue.
 type ClassifiedIssue struct {
-	Author     *string    `json:"author,omitempty"`
-	Body       *string    `json:"body,omitempty"`
-	ClosedAt   *time.Time `json:"closed_at,omitempty"`
-	CreatedAt  time.Time  `json:"created_at"`
-	Difficulty *string    `json:"difficulty,omitempty"`
-	GithubId   string     `json:"github_id"`
-	Id         string     `json:"id"`
-	Number     int        `json:"number"`
-	Reason     *string    `json:"reason,omitempty"`
-	Relevancy  *int       `json:"relevancy,omitempty"`
-	RepoId     string     `json:"repo_id"`
-	State      string     `json:"state"`
-	Title      string     `json:"title"`
-	UpdatedAt  time.Time  `json:"updated_at"`
-	Url        string     `json:"url"`
+	AssigneesCount int        `json:"assignees_count"`
+	Author         *string    `json:"author,omitempty"`
+	Body           *string    `json:"body,omitempty"`
+	ClosedAt       *time.Time `json:"closed_at,omitempty"`
+	CommentsCount  int        `json:"comments_count"`
+	CreatedAt      time.Time  `json:"created_at"`
+	Difficulty     *string    `json:"difficulty,omitempty"`
+	GithubId       string     `json:"github_id"`
+	Id             string     `json:"id"`
+	Lables         *[]string  `json:"lables,omitempty"`
+	Number         int        `json:"number"`
+	OpenPrs        int        `json:"open_prs"`
+	Reason         *string    `json:"reason,omitempty"`
+	Relevancy      *int       `json:"relevancy,omitempty"`
+	RepoId         string     `json:"repo_id"`
+	State          string     `json:"state"`
+	Title          string     `json:"title"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+	Url            string     `json:"url"`
 }
 
 // Error defines model for Error.
@@ -50,18 +54,22 @@ type ErrorDetails struct {
 
 // Issue defines model for Issue.
 type Issue struct {
-	Author    *string    `json:"author,omitempty"`
-	Body      *string    `json:"body,omitempty"`
-	ClosedAt  *time.Time `json:"closed_at,omitempty"`
-	CreatedAt time.Time  `json:"created_at"`
-	GithubId  string     `json:"github_id"`
-	Id        string     `json:"id"`
-	Number    int        `json:"number"`
-	RepoId    string     `json:"repo_id"`
-	State     string     `json:"state"`
-	Title     string     `json:"title"`
-	UpdatedAt time.Time  `json:"updated_at"`
-	Url       string     `json:"url"`
+	AssigneesCount int        `json:"assignees_count"`
+	Author         *string    `json:"author,omitempty"`
+	Body           *string    `json:"body,omitempty"`
+	ClosedAt       *time.Time `json:"closed_at,omitempty"`
+	CommentsCount  int        `json:"comments_count"`
+	CreatedAt      time.Time  `json:"created_at"`
+	GithubId       string     `json:"github_id"`
+	Id             string     `json:"id"`
+	Lables         *[]string  `json:"lables,omitempty"`
+	Number         int        `json:"number"`
+	OpenPrs        int        `json:"open_prs"`
+	RepoId         string     `json:"repo_id"`
+	State          string     `json:"state"`
+	Title          string     `json:"title"`
+	UpdatedAt      time.Time  `json:"updated_at"`
+	Url            string     `json:"url"`
 }
 
 // PaginationMetaData defines model for PaginationMetaData.
@@ -79,14 +87,29 @@ type Repo struct {
 	UserId       *string `json:"userId,omitempty"`
 }
 
+// AssigneesCount defines model for AssigneesCount.
+type AssigneesCount = int
+
+// CommentsCount defines model for CommentsCount.
+type CommentsCount = int
+
 // CreatedAt defines model for CreatedAt.
 type CreatedAt = time.Time
 
 // Cursor defines model for Cursor.
 type Cursor = string
 
+// Labels defines model for Labels.
+type Labels = []string
+
+// OpenPrs defines model for OpenPrs.
+type OpenPrs = int
+
 // RepoIds defines model for RepoIds.
 type RepoIds = []string
+
+// State defines model for State.
+type State = string
 
 // ClassificationsResponse defines model for ClassificationsResponse.
 type ClassificationsResponse struct {
@@ -111,7 +134,12 @@ type ReposResponse struct {
 
 // GetIssuesParams defines parameters for GetIssues.
 type GetIssuesParams struct {
-	RepoIds   *RepoIds   `form:"repoIds,omitempty" json:"repoIds,omitempty"`
-	Cursor    *Cursor    `form:"cursor,omitempty" json:"cursor,omitempty"`
-	CreatedAt *CreatedAt `form:"createdAt,omitempty" json:"createdAt,omitempty"`
+	RepoIds        *RepoIds        `form:"repoIds,omitempty" json:"repoIds,omitempty"`
+	Cursor         *Cursor         `form:"cursor,omitempty" json:"cursor,omitempty"`
+	CreatedAt      *CreatedAt      `form:"createdAt,omitempty" json:"createdAt,omitempty"`
+	Labels         *Labels         `form:"labels,omitempty" json:"labels,omitempty"`
+	OpenPrs        *OpenPrs        `form:"openPrs,omitempty" json:"openPrs,omitempty"`
+	AssigneesCount *AssigneesCount `form:"assigneesCount,omitempty" json:"assigneesCount,omitempty"`
+	CommentsCount  *CommentsCount  `form:"commentsCount,omitempty" json:"commentsCount,omitempty"`
+	State          *State          `form:"state,omitempty" json:"state,omitempty"`
 }

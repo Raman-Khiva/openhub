@@ -13,6 +13,11 @@ paths:
         - $ref: "#/components/parameters/RepoIds"
         - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/CreatedAt"
+        - $ref: "#/components/parameters/Labels"
+        - $ref: "#/components/parameters/OpenPrs"
+        - $ref: "#/components/parameters/AssigneesCount"
+        - $ref: "#/components/parameters/CommentsCount"
+        - $ref: "#/components/parameters/State"
       responses:
         "200":
           $res: "#/components/responses/IssuesResponse"
@@ -85,6 +90,41 @@ components:
         uniqueItems: true
         items:
           type: string
+    Labels:
+      name: labels
+      in: query
+      required: false
+      schema:
+        type: array
+        maxItems: 50
+        uniqueItems: true
+        items:
+          type: string
+    OpenPrs:
+      name: openPrs
+      in: query
+      required: false
+      schema:
+        type: integer
+    AssigneesCount:
+      name: assigneesCount
+      in: query
+      required: false
+      schema:
+        type: integer
+    CommentsCount:
+      name: commentsCount
+      in: query
+      required: false
+      schema:
+        type: integer
+    State:
+      name: state
+      in: query
+      required: false
+      schema:
+        type: string
+
   schemas:
     ClassifiedIssue:
       allOf:
@@ -164,6 +204,10 @@ components:
         - url
         - updated_at
         - repo_id
+        - labels
+        - assignees_count
+        - open_prs
+        - comments_count
 
       properties:
         id:
@@ -193,6 +237,16 @@ components:
           format: date-time
         repo_id:
           type: string
+        lables:
+          type: array
+          items:
+            type: string
+        assignees_count:
+          type: integer
+        open_prs:
+          type: integer
+        comments_count:
+          type: integer
     #--------
     Repo:
       type: object

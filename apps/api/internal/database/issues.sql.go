@@ -47,18 +47,38 @@ WHERE
     $6::uuid[] IS NULL
     OR i.repo_id = ANY($6::uuid[])
   )
+  AND (
+    $7::string IS NULL
+    OR i.state == $7::string 
+  )
+  AND (
+    $8::integer IS NULL
+    OR i.open_prs = $8::integer 
+  )
+  AND (
+    $9::integer IS NULL
+    OR i.assignees_count = $9::integer 
+  )
+  AND (
+    $10::integer IS NULL
+    OR i.comments_count = $10::integer 
+  )
 ORDER BY COALESCE(ic.relevancy, -1::smallint) DESC, i.created_at DESC, i.id DESC
-LIMIT $7
+LIMIT $11
 `
 
 type GetFilteredIssuesParams struct {
-	UserID          pgtype.UUID        `json:"userId"`
-	CursorRelevancy pgtype.Int2        `json:"cursorRelevancy"`
-	CursorCreatedAt pgtype.Timestamptz `json:"cursorCreatedAt"`
-	CursorID        pgtype.UUID        `json:"cursorId"`
-	FilterCreatedAt pgtype.Timestamptz `json:"filterCreatedAt"`
-	FilterRepoIds   []pgtype.UUID      `json:"filterRepoIds"`
-	PageLimit       int32              `json:"pageLimit"`
+	UserID               pgtype.UUID        `json:"userId"`
+	CursorRelevancy      pgtype.Int2        `json:"cursorRelevancy"`
+	CursorCreatedAt      pgtype.Timestamptz `json:"cursorCreatedAt"`
+	CursorID             pgtype.UUID        `json:"cursorId"`
+	FilterCreatedAt      pgtype.Timestamptz `json:"filterCreatedAt"`
+	FilterRepoIds        []pgtype.UUID      `json:"filterRepoIds"`
+	FilterState          pgtype.Text        `json:"filterState"`
+	FilterOpenPrs        pgtype.Int4        `json:"filterOpenPrs"`
+	FilterAssigneesCount pgtype.Int4        `json:"filterAssigneesCount"`
+	FilterCommentsCount  pgtype.Int4        `json:"filterCommentsCount"`
+	PageLimit            int32              `json:"pageLimit"`
 }
 
 type GetFilteredIssuesRow struct {
@@ -91,6 +111,10 @@ func (q *Queries) GetFilteredIssues(ctx context.Context, arg GetFilteredIssuesPa
 		arg.CursorID,
 		arg.FilterCreatedAt,
 		arg.FilterRepoIds,
+		arg.FilterState,
+		arg.FilterOpenPrs,
+		arg.FilterAssigneesCount,
+		arg.FilterCommentsCount,
 		arg.PageLimit,
 	)
 	if err != nil {

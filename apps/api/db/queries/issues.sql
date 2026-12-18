@@ -167,6 +167,26 @@ WHERE
     sqlc.narg(filter_repo_ids)::uuid[] IS NULL
     OR i.repo_id = ANY(sqlc.narg(filter_repo_ids)::uuid[])
   )
+  AND (
+    sqlc.narg(filter_state)::string IS NULL
+    OR i.state == sqlc.narg(filter_state)::string 
+  )
+  AND (
+    sqlc.narg(filter_labels)::TEXT[] IS NULL
+    OR i.labels && sqlc.narg(filter_labels)::TEXT[] 
+  )
+  AND (
+    sqlc.narg(filter_open_prs)::integer IS NULL
+    OR i.open_prs = sqlc.narg(filter_open_prs)::integer 
+  )
+  AND (
+    sqlc.narg(filter_assignees_count)::integer IS NULL
+    OR i.assignees_count = sqlc.narg(filter_assignees_count)::integer 
+  )
+  AND (
+    sqlc.narg(filter_comments_count)::integer IS NULL
+    OR i.comments_count = sqlc.narg(filter_comments_count)::integer 
+  )
 ORDER BY COALESCE(ic.relevancy, -1::smallint) DESC, i.created_at DESC, i.id DESC
 LIMIT sqlc.arg(page_limit);
 
