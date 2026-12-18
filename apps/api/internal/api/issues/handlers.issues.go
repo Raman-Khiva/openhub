@@ -61,6 +61,28 @@ func ToTimestamptz(t *time.Time) pgtype.Timestamptz {
 	return pgtype.Timestamptz{Time: *t, Valid: true}
 }
 
+func ToPgText(value *string) pgtype.Text {
+	if value == nil {
+		return pgtype.Text{}
+	}
+
+	return pgtype.Text{
+		String: *value,
+		Valid:  true,
+	}
+}
+
+func ToPgInt4(value *int32) pgtype.Int4 {
+	if value == nil {
+		return pgtype.Int4{}
+	}
+
+	return pgtype.Int4{
+		Int32: *value,
+		Valid: true,
+	}
+}
+
 func GetIssues(c *gin.Context) (int, error) {
 	ctx := context.Background()
 	page_limit := 30
@@ -101,14 +123,23 @@ func GetIssues(c *gin.Context) (int, error) {
 			repoIds = append(repoIds, repoId)
 		}
 	}
+	var filterLabels []string
+	if queryParams.Labels != nil {
+		filterLabels = *queryParams.Labels
+	}
+
 	issues, err := store.Queries.GetFilteredIssues(ctx, database.GetFilteredIssuesParams{
-		UserID:          userId,
-		FilterRepoIds:   repoIds,
-		FilterCreatedAt: ToTimestamptz(queryParams.CreatedAt),
-		CursorRelevancy: cursor.Relevancy,
-		CursorCreatedAt: cursor.CreatedAt,
-		CursorID:        cursor.ID,
-		PageLimit:       int32(page_limit) + 1,
+		UserID:               userId,
+		FilterRepoIds:        repoIds,
+		FilterCreatedAt:      ToTimestamptz(queryParams.CreatedAt),
+		FilterLabels:         filterLabels,
+		FilterState:          ToPgText(queryParams.State),
+		FilterOpenPrs:        ToPgInt4(queryParams.OpenPrs),
+		FilterAssigneesCount: ToPgInt4(queryParams.AssigneesCount),
+		CursorRelevancy:      cursor.Relevancy,
+		CursorCreatedAt:      cursor.CreatedAt,
+		CursorID:             cursor.ID,
+		PageLimit:            int32(page_limit) + 1,
 	})
 	if err != nil {
 		log.Println(err)
@@ -137,15 +168,18 @@ func GetIssues(c *gin.Context) (int, error) {
 
 	for _, issue := range issues {
 		issueOut := contract.ClassifiedIssue{
-			CreatedAt: issue.CreatedAt.Time,
-			Title:     issue.Title,
-			Number:    int(issue.Number),
-			Url:       issue.Url,
-			GithubId:  issue.GithubID,
-			Id:        issue.ID.String(),
-			RepoId:    issue.RepoID.String(),
-			State:     issue.State,
-			UpdatedAt: issue.UpdatedAt.Time,
+			CreatedAt:      issue.CreatedAt.Time,
+			Title:          issue.Title,
+			Number:         int(issue.Number),
+			Url:            issue.Url,
+			GithubId:       issue.GithubID,
+			Id:             issue.ID.String(),
+			RepoId:         issue.RepoID.String(),
+			State:          issue.State,
+			UpdatedAt:      issue.UpdatedAt.Time,
+			OpenPrs:        int(issue.OpenPrs),
+			AssigneesCount: int(issue.AssigneesCount),
+			CommentsCount:  int(issue.CommentsCount),
 		}
 
 		// Only attach nullable fields when they are actually set — pgtype
@@ -167,13 +201,18 @@ func GetIssues(c *gin.Context) (int, error) {
 			relevancy := int(issue.Relevancy)
 			issueOut.Relevancy = &relevancy
 
-			if issue.Reason.Valid {
-				issueOut.Reason = &issue.Reason.String
-			}
+		}
 
-			if issue.Difficulty.Valid {
-				issueOut.Difficulty = &issue.Difficulty.String
-			}
+		if issue.Reason.Valid {
+			issueOut.Reason = &issue.Reason.String
+		}
+
+		if issue.Difficulty.Valid {
+			issueOut.Difficulty = &issue.Difficulty.String
+		}
+
+		if len(issue.Labels) > 0 {
+			issueOut.Labels = issue.Labels
 		}
 
 		response.Data = append(response.Data, issueOut)

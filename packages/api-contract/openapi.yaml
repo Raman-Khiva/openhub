@@ -13,6 +13,11 @@ paths:
         - $ref: "#/components/parameters/RepoIds"
         - $ref: "#/components/parameters/Cursor"
         - $ref: "#/components/parameters/CreatedAt"
+        - $ref: "#/components/parameters/Labels"
+        - $ref: "#/components/parameters/OpenPrs"
+        - $ref: "#/components/parameters/AssigneesCount"
+        - $ref: "#/components/parameters/CommentsCount"
+        - $ref: "#/components/parameters/State"
       responses:
         "200":
           $res: "#/components/responses/IssuesResponse"
@@ -72,6 +77,7 @@ components:
       name: createdAt
       in: query
       required: false
+
       schema:
         type: string
         format: date-time
@@ -85,6 +91,47 @@ components:
         uniqueItems: true
         items:
           type: string
+    Labels:
+      name: labels
+      in: query
+      required: false
+      schema:
+        type: array
+        maxItems: 50
+        uniqueItems: true
+        items:
+          type: string
+    OpenPrs:
+      name: openPrs
+      in: query
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+    AssigneesCount:
+      name: assigneesCount
+      in: query
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+    CommentsCount:
+      name: commentsCount
+      in: query
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+    State:
+      name: state
+      in: query
+      required: false
+      schema:
+        type: string
+
   schemas:
     ClassifiedIssue:
       allOf:
@@ -164,6 +211,10 @@ components:
         - url
         - updated_at
         - repo_id
+        - labels
+        - assignees_count
+        - open_prs
+        - comments_count
 
       properties:
         id:
@@ -193,6 +244,16 @@ components:
           format: date-time
         repo_id:
           type: string
+        labels:
+          type: array
+          items:
+            type: string
+        assignees_count:
+          type: integer
+        open_prs:
+          type: integer
+        comments_count:
+          type: integer
     #--------
     Repo:
       type: object

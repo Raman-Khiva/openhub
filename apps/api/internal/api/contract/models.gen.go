@@ -27,7 +27,7 @@ type ClassifiedIssue struct {
 	Difficulty     *string    `json:"difficulty,omitempty"`
 	GithubId       string     `json:"github_id"`
 	Id             string     `json:"id"`
-	Lables         *[]string  `json:"lables,omitempty"`
+	Labels         []string   `json:"labels"`
 	Number         int        `json:"number"`
 	OpenPrs        int        `json:"open_prs"`
 	Reason         *string    `json:"reason,omitempty"`
@@ -62,7 +62,7 @@ type Issue struct {
 	CreatedAt      time.Time  `json:"created_at"`
 	GithubId       string     `json:"github_id"`
 	Id             string     `json:"id"`
-	Lables         *[]string  `json:"lables,omitempty"`
+	Labels         []string   `json:"labels"`
 	Number         int        `json:"number"`
 	OpenPrs        int        `json:"open_prs"`
 	RepoId         string     `json:"repo_id"`
@@ -88,10 +88,10 @@ type Repo struct {
 }
 
 // AssigneesCount defines model for AssigneesCount.
-type AssigneesCount = int
+type AssigneesCount = int32
 
 // CommentsCount defines model for CommentsCount.
-type CommentsCount = int
+type CommentsCount = int32
 
 // CreatedAt defines model for CreatedAt.
 type CreatedAt = time.Time
@@ -103,7 +103,7 @@ type Cursor = string
 type Labels = []string
 
 // OpenPrs defines model for OpenPrs.
-type OpenPrs = int
+type OpenPrs = int32
 
 // RepoIds defines model for RepoIds.
 type RepoIds = []string

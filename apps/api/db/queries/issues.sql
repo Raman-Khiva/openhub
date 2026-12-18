@@ -168,8 +168,8 @@ WHERE
     OR i.repo_id = ANY(sqlc.narg(filter_repo_ids)::uuid[])
   )
   AND (
-    sqlc.narg(filter_state)::string IS NULL
-    OR i.state == sqlc.narg(filter_state)::string 
+    sqlc.narg(filter_state)::text IS NULL
+    OR i.state = sqlc.narg(filter_state)::text 
   )
   AND (
     sqlc.narg(filter_labels)::TEXT[] IS NULL

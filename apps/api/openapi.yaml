@@ -77,6 +77,7 @@ components:
       name: createdAt
       in: query
       required: false
+
       schema:
         type: string
         format: date-time
@@ -106,18 +107,24 @@ components:
       required: false
       schema:
         type: integer
+        format: int32
+        minimum: 0
     AssigneesCount:
       name: assigneesCount
       in: query
       required: false
       schema:
         type: integer
+        format: int32
+        minimum: 0
     CommentsCount:
       name: commentsCount
       in: query
       required: false
       schema:
         type: integer
+        format: int32
+        minimum: 0
     State:
       name: state
       in: query
@@ -237,7 +244,7 @@ components:
           format: date-time
         repo_id:
           type: string
-        lables:
+        labels:
           type: array
           items:
             type: string

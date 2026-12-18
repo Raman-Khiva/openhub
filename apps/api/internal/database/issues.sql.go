@@ -48,23 +48,27 @@ WHERE
     OR i.repo_id = ANY($6::uuid[])
   )
   AND (
-    $7::string IS NULL
-    OR i.state == $7::string 
+    $7::text IS NULL
+    OR i.state = $7::text 
   )
   AND (
-    $8::integer IS NULL
-    OR i.open_prs = $8::integer 
+    $8::TEXT[] IS NULL
+    OR i.labels && $8::TEXT[] 
   )
   AND (
     $9::integer IS NULL
-    OR i.assignees_count = $9::integer 
+    OR i.open_prs = $9::integer 
   )
   AND (
     $10::integer IS NULL
-    OR i.comments_count = $10::integer 
+    OR i.assignees_count = $10::integer 
+  )
+  AND (
+    $11::integer IS NULL
+    OR i.comments_count = $11::integer 
   )
 ORDER BY COALESCE(ic.relevancy, -1::smallint) DESC, i.created_at DESC, i.id DESC
-LIMIT $11
+LIMIT $12
 `
 
 type GetFilteredIssuesParams struct {
@@ -75,6 +79,7 @@ type GetFilteredIssuesParams struct {
 	FilterCreatedAt      pgtype.Timestamptz `json:"filterCreatedAt"`
 	FilterRepoIds        []pgtype.UUID      `json:"filterRepoIds"`
 	FilterState          pgtype.Text        `json:"filterState"`
+	FilterLabels         []string           `json:"filterLabels"`
 	FilterOpenPrs        pgtype.Int4        `json:"filterOpenPrs"`
 	FilterAssigneesCount pgtype.Int4        `json:"filterAssigneesCount"`
 	FilterCommentsCount  pgtype.Int4        `json:"filterCommentsCount"`
@@ -112,6 +117,7 @@ func (q *Queries) GetFilteredIssues(ctx context.Context, arg GetFilteredIssuesPa
 		arg.FilterCreatedAt,
 		arg.FilterRepoIds,
 		arg.FilterState,
+		arg.FilterLabels,
 		arg.FilterOpenPrs,
 		arg.FilterAssigneesCount,
 		arg.FilterCommentsCount,

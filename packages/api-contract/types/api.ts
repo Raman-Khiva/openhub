@@ -18,6 +18,11 @@ export interface paths {
                     repoIds?: components["parameters"]["RepoIds"];
                     cursor?: components["parameters"]["Cursor"];
                     createdAt?: components["parameters"]["CreatedAt"];
+                    labels?: components["parameters"]["Labels"];
+                    openPrs?: components["parameters"]["OpenPrs"];
+                    assigneesCount?: components["parameters"]["AssigneesCount"];
+                    commentsCount?: components["parameters"]["CommentsCount"];
+                    state?: components["parameters"]["State"];
                 };
                 header?: never;
                 path?: never;
@@ -185,6 +190,10 @@ export interface components {
             /** Format: date-time */
             closed_at?: string;
             repo_id: string;
+            labels: string[];
+            assignees_count: number;
+            open_prs: number;
+            comments_count: number;
         };
         Repo: {
             id: string;
@@ -245,6 +254,11 @@ export interface components {
         Cursor: string;
         CreatedAt: string;
         RepoIds: string[];
+        Labels: string[];
+        OpenPrs: number;
+        AssigneesCount: number;
+        CommentsCount: number;
+        State: string;
     };
     requestBodies: never;
     headers: never;
