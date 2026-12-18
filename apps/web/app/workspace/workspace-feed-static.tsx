@@ -159,7 +159,7 @@ export function WorkspaceSavedSearches() {
         ].map((query) => (
           <button
             key={query}
-            className="w-full rounded-md border bg-background px-2.5 py-2 text-left font-mono text-xs text-muted-foreground transition-colors hover:bg-accent"
+            className="w-full cursor-pointer rounded-md border bg-background px-2.5 py-2 text-left font-mono text-xs text-muted-foreground transition-colors duration-200 hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none"
             type="button"
           >
             {query}

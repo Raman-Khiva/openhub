@@ -29,6 +29,8 @@ export type Issue = {
   labels?: string[]
   skills?: { name: string; matched: boolean }[]
   comments?: number
+  assigneesCount?: number
+  openPrs?: number
   assignee?: string | null
   estimate?: string // e.g. "2-3 hrs"
 }
@@ -115,6 +117,20 @@ export function IssueCard({
       ? issue.assignee.trim()
       : null
   const estimate = issue.estimate?.trim() ? issue.estimate : FALLBACK_ESTIMATE
+  const assigneesCount =
+    typeof issue.assigneesCount === "number" &&
+    Number.isFinite(issue.assigneesCount) &&
+    issue.assigneesCount >= 0
+      ? issue.assigneesCount
+      : assignee
+        ? 1
+        : 0
+  const openPrs =
+    typeof issue.openPrs === "number" &&
+    Number.isFinite(issue.openPrs) &&
+    issue.openPrs >= 0
+      ? issue.openPrs
+      : 0
 
   return (
     <article
@@ -183,7 +199,7 @@ export function IssueCard({
           href={url}
           target="_blank"
           rel="noreferrer"
-          className="hover:underline"
+          className="cursor-pointer rounded-sm underline-offset-4 transition-colors duration-200 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none"
         >
           {title}
         </a>
@@ -241,7 +257,16 @@ export function IssueCard({
         ) : (
           <>
             <span>{comments} comments</span>
-            <span>{assignee ? `Assigned to ${assignee}` : "Unassigned"}</span>
+            <span>
+              {assigneesCount === 0
+                ? "Unassigned"
+                : assignee
+                  ? `Assigned to ${assignee}`
+                  : `${assigneesCount} assignee${assigneesCount === 1 ? "" : "s"}`}
+            </span>
+            <span>
+              {openPrs} open PR{openPrs === 1 ? "" : "s"}
+            </span>
             <span>Est. {estimate}</span>
           </>
         )}
@@ -260,6 +285,7 @@ export function IssueCard({
           </Button>
           <Button
             size="sm"
+            nativeButton={false}
             render={<a href={url} target="_blank" rel="noreferrer" />}
           >
             View issue

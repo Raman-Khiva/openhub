@@ -6,21 +6,17 @@ type IssuesResponse =
   components["responses"]["IssuesResponse"]["content"]["application/json"]
 
 /**
- * The generated contract types are stale relative to the current API:
- * `/issues` now returns classified issues, with classification fields only
- * on issues that have been classified.
+ * `/issues` returns classified issues. Classification fields
+ * (`relevancy`, `difficulty`, `reason`) are present only on labeled issues.
+ * `labels` may be null when an issue has no labels in the database.
  */
-export type ApiIssue = Omit<components["schemas"]["Issue"], "id"> & {
+export type ApiIssue = Omit<
+  components["schemas"]["ClassifiedIssue"],
+  "id" | "labels"
+> & {
   id: string
-  relevancy?: number
-  difficulty?: string
-  reason?: string
-  /**
-   * Fields the card is designed for but the Issues API does not return yet.
-   * Declared optional here so the UI can light up automatically once the
-   * backend provides them.
-   */
-  labels?: string[]
+  labels?: string[] | null
+  /** Optional enrichment not yet provided by the API; kept for forward compatibility. */
   skills?: string[]
   match?: number
   comments?: number
@@ -35,26 +31,26 @@ type ContractIssuesQuery = NonNullable<
   paths["/issues"]["get"]["parameters"]["query"]
 > & {
   milestone?: string
+  /** Inclusive upper bound for created_at filtering (client-side until the API supports it). */
+  createdBefore?: string
 }
 
 /**
  * RTK Query argument for the issues feed. This object is the cache key:
  * changing any of these values starts a new server-side filtered query.
  *
- * `repoIds` and `createdAt` are supported by the backend. The remaining
- * fields are sent as query parameters for forward compatibility and are
- * also applied locally until the backend accepts them natively.
+ * Server-supported parameters (per contract): `repoIds`, `cursor`,
+ * `createdAt` (>=), `labels` (overlap), `openPrs`,
+ * `assigneesCount`, `commentsCount`, `state` (exact, e.g. "OPEN").
+ * `query`, `sort`, `difficulties`, `skills`, `assigned`, and
+ * `createdBefore` are applied locally until the backend supports them.
  */
 export type GetIssuesQueryArg = ContractIssuesQuery & {
   query?: string
   sort?: "best-match" | "latest" | "needs-review"
-  states?: string[]
   difficulties?: string[]
-  labels?: string[]
   skills?: string[]
   assigned?: boolean
-  /** Inclusive upper bound for created_at filtering (client-side until the API supports it). */
-  createdBefore?: string
 }
 
 export const issuesApi = api.injectEndpoints({
@@ -72,9 +68,8 @@ export const issuesApi = api.injectEndpoints({
       },
       serializeQueryArgs: ({ queryArgs, endpointName }) => {
         const sortedRepoIds = [...(queryArgs.repoIds ?? [])].sort()
-        const sortedStates = [...(queryArgs.states ?? [])].sort()
-        const sortedDifficulties = [...(queryArgs.difficulties ?? [])].sort()
         const sortedLabels = [...(queryArgs.labels ?? [])].sort()
+        const sortedDifficulties = [...(queryArgs.difficulties ?? [])].sort()
         const sortedSkills = [...(queryArgs.skills ?? [])].sort()
 
         return [
@@ -84,9 +79,12 @@ export const issuesApi = api.injectEndpoints({
           sortedRepoIds.join(","),
           queryArgs.createdAt ?? "",
           queryArgs.createdBefore ?? "",
-          sortedStates.join(","),
-          sortedDifficulties.join(","),
+          queryArgs.state ?? "",
           sortedLabels.join(","),
+          queryArgs.openPrs ?? "",
+          queryArgs.assigneesCount ?? "",
+          queryArgs.commentsCount ?? "",
+          sortedDifficulties.join(","),
           sortedSkills.join(","),
           queryArgs.assigned === undefined ? "" : String(queryArgs.assigned),
           queryArgs.milestone ?? "",
@@ -97,18 +95,17 @@ export const issuesApi = api.injectEndpoints({
         params: {
           ...(queryArg.repoIds?.length ? { repoIds: queryArg.repoIds } : {}),
           ...(queryArg.createdAt ? { createdAt: queryArg.createdAt } : {}),
-          ...(queryArg.query?.trim() ? { query: queryArg.query.trim() } : {}),
-          ...(queryArg.sort ? { sort: queryArg.sort } : {}),
-          ...(queryArg.states?.length ? { states: queryArg.states } : {}),
-          ...(queryArg.difficulties?.length
-            ? { difficulties: queryArg.difficulties }
-            : {}),
+          ...(queryArg.state ? { state: queryArg.state } : {}),
           ...(queryArg.labels?.length ? { labels: queryArg.labels } : {}),
-          ...(queryArg.skills?.length ? { skills: queryArg.skills } : {}),
-          ...(queryArg.assigned !== undefined
-            ? { assigned: queryArg.assigned }
+          ...(queryArg.openPrs !== undefined
+            ? { openPrs: queryArg.openPrs }
             : {}),
-          ...(queryArg.milestone ? { milestone: queryArg.milestone } : {}),
+          ...(queryArg.assigneesCount !== undefined
+            ? { assigneesCount: queryArg.assigneesCount }
+            : {}),
+          ...(queryArg.commentsCount !== undefined
+            ? { commentsCount: queryArg.commentsCount }
+            : {}),
           ...(pageParam ? { cursor: pageParam } : {}),
         },
         headers: {

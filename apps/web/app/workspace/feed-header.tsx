@@ -119,7 +119,7 @@ export function FilterBar({
               type="button"
               onClick={() => onRemoveFilter(f.key)}
               aria-label={`Remove filter ${f.label}`}
-              className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-muted px-2.5 py-0.5 text-xs text-muted-foreground transition-colors duration-200 hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none"
             >
               {f.label}
               <X className="size-3" />
@@ -128,7 +128,7 @@ export function FilterBar({
           <button
             type="button"
             onClick={onClearFilters}
-            className="ml-1 text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+            className="ml-1 cursor-pointer rounded-sm text-xs text-muted-foreground underline-offset-2 transition-colors duration-200 hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none"
           >
             Clear all
           </button>

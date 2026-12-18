@@ -326,7 +326,6 @@ export function IssueListSkeleton() {
     <div className="space-y-3" aria-busy="true" aria-label="Loading issues">
       <IssueCardSkeleton />
       <IssueCardSkeleton />
-      <IssueCardSkeleton />
       <span role="status" className="sr-only">
         Loading issues…
       </span>

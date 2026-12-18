@@ -136,6 +136,7 @@ func GetIssues(c *gin.Context) (int, error) {
 		FilterState:          ToPgText(queryParams.State),
 		FilterOpenPrs:        ToPgInt4(queryParams.OpenPrs),
 		FilterAssigneesCount: ToPgInt4(queryParams.AssigneesCount),
+		FilterCommentsCount:  ToPgInt4(queryParams.CommentsCount),
 		CursorRelevancy:      cursor.Relevancy,
 		CursorCreatedAt:      cursor.CreatedAt,
 		CursorID:             cursor.ID,

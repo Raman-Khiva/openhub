@@ -130,7 +130,7 @@ function nonEmptyString(value?: string): string | undefined {
   return trimmed ? trimmed : undefined
 }
 
-function nonEmptyStrings(values?: string[]): string[] {
+function nonEmptyStrings(values?: string[] | null): string[] {
   return (values ?? []).map((value) => value.trim()).filter(Boolean)
 }
 
@@ -347,6 +347,7 @@ export function WorkspaceFeedProvider({
     isLoading,
     isFetching,
     isFetchingNextPage,
+    isUninitialized,
     hasNextPage,
     fetchNextPage,
     isError,
@@ -354,6 +355,10 @@ export function WorkspaceFeedProvider({
   } = useGetIssuesInfiniteQuery(issuesQueryArg, {
     selectFromResult: (result) => ({
       ...result,
+      // Treat "not yet subscribed/fetched" (prerender + first paint)
+      // as loading so the list shows skeletons instead of the
+      // "No issues returned yet" empty state baked into static HTML.
+      isLoading: result.isLoading || result.isUninitialized,
       issues: result.data?.pages.flatMap((page) => page.data) ?? [],
     }),
   })
@@ -742,11 +747,18 @@ export function WorkspaceIssueList() {
     return () => observer.disconnect()
   }, [isFetching, isLoading, isError, hasNextPage, fetchNextPage])
 
+  // RTK's isLoading only covers the very first fetch; while refetching
+  // with a new queryArg there is no data to show yet, so also treat
+  // "fetching + empty" as loading or the list flashes blank/empty.
+  // The provider already folds isUninitialized into isLoading, covering
+  // prerender/first-paint before the subscription starts.
+  const showLoadingSkeleton =
+    isLoading || (isFetching && issues.length === 0 && !isError)
+
   return (
     <>
-      {isLoading ? (
+      {showLoadingSkeleton ? (
         <div className="space-y-3" aria-busy="true" aria-label="Loading issues">
-          <IssueCardSkeleton />
           <IssueCardSkeleton />
           <IssueCardSkeleton />
           <span role="status" className="sr-only">

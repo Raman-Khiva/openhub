@@ -137,9 +137,9 @@ function RepoCard({ repo }: { repo: Repo }) {
                 href={repoUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="group inline-flex min-w-0 items-center gap-1.5"
+                className="group inline-flex min-w-0 cursor-pointer items-center gap-1.5 rounded-sm transition-colors duration-200 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:transition-none"
               >
-                <CardTitle className="truncate text-xl leading-tight font-semibold tracking-tight group-hover:underline">
+                <CardTitle className="truncate text-xl leading-tight font-semibold tracking-tight underline-offset-4 transition-colors duration-200 group-hover:underline motion-reduce:transition-none">
                   {name}
                 </CardTitle>
                 <ArrowUpRightIcon className="size-4 shrink-0 text-muted-foreground" />
