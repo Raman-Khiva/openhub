@@ -26,7 +26,7 @@ type CreateManyIssuesParams struct {
 }
 
 const getFilteredIssues = `-- name: GetFilteredIssues :many
-SELECT i.id, i.github_id, i.number, i.title, i.url, i.state, i.author, i.body, i.closed_at, i.created_at, i.updated_at, i.repo_id, COALESCE(ic.relevancy, -1), ic.difficulty, ic.reason FROM
+SELECT i.id, i.github_id, i.number, i.title, i.url, i.state, i.author, i.body, i.closed_at, i.created_at, i.updated_at, i.repo_id, i.labels, i.open_prs, i.assignees_count, i.comments_count, COALESCE(ic.relevancy, -1), ic.difficulty, ic.reason FROM
 issues AS i LEFT JOIN issue_classifications AS ic
 ON ic.issue_id = i.id
 AND ic.user_id = $1::uuid
@@ -62,21 +62,25 @@ type GetFilteredIssuesParams struct {
 }
 
 type GetFilteredIssuesRow struct {
-	ID         pgtype.UUID        `json:"id"`
-	GithubID   string             `json:"githubId"`
-	Number     int32              `json:"number"`
-	Title      string             `json:"title"`
-	Url        string             `json:"url"`
-	State      string             `json:"state"`
-	Author     pgtype.Text        `json:"author"`
-	Body       pgtype.Text        `json:"body"`
-	ClosedAt   pgtype.Timestamptz `json:"closedAt"`
-	CreatedAt  pgtype.Timestamptz `json:"createdAt"`
-	UpdatedAt  pgtype.Timestamptz `json:"updatedAt"`
-	RepoID     pgtype.UUID        `json:"repoId"`
-	Relevancy  int16              `json:"relevancy"`
-	Difficulty pgtype.Text        `json:"difficulty"`
-	Reason     pgtype.Text        `json:"reason"`
+	ID             pgtype.UUID        `json:"id"`
+	GithubID       string             `json:"githubId"`
+	Number         int32              `json:"number"`
+	Title          string             `json:"title"`
+	Url            string             `json:"url"`
+	State          string             `json:"state"`
+	Author         pgtype.Text        `json:"author"`
+	Body           pgtype.Text        `json:"body"`
+	ClosedAt       pgtype.Timestamptz `json:"closedAt"`
+	CreatedAt      pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt      pgtype.Timestamptz `json:"updatedAt"`
+	RepoID         pgtype.UUID        `json:"repoId"`
+	Labels         []string           `json:"labels"`
+	OpenPrs        int32              `json:"openPrs"`
+	AssigneesCount int32              `json:"assigneesCount"`
+	CommentsCount  int32              `json:"commentsCount"`
+	Relevancy      int16              `json:"relevancy"`
+	Difficulty     pgtype.Text        `json:"difficulty"`
+	Reason         pgtype.Text        `json:"reason"`
 }
 
 func (q *Queries) GetFilteredIssues(ctx context.Context, arg GetFilteredIssuesParams) ([]GetFilteredIssuesRow, error) {
@@ -109,6 +113,10 @@ func (q *Queries) GetFilteredIssues(ctx context.Context, arg GetFilteredIssuesPa
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.RepoID,
+			&i.Labels,
+			&i.OpenPrs,
+			&i.AssigneesCount,
+			&i.CommentsCount,
 			&i.Relevancy,
 			&i.Difficulty,
 			&i.Reason,
@@ -124,7 +132,7 @@ func (q *Queries) GetFilteredIssues(ctx context.Context, arg GetFilteredIssuesPa
 }
 
 const getIssues = `-- name: GetIssues :many
-SELECT id, github_id, number, title, url, state, author, body, closed_at, created_at, updated_at, repo_id FROM issues  i
+SELECT id, github_id, number, title, url, state, author, body, closed_at, created_at, updated_at, repo_id, labels, open_prs, assignees_count, comments_count FROM issues  i
 WHERE (
     $1::timestamptz IS NULL
     OR (i.created_at , i.id) < (
@@ -164,6 +172,10 @@ func (q *Queries) GetIssues(ctx context.Context, arg GetIssuesParams) ([]Issue, 
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.RepoID,
+			&i.Labels,
+			&i.OpenPrs,
+			&i.AssigneesCount,
+			&i.CommentsCount,
 		); err != nil {
 			return nil, err
 		}
@@ -176,7 +188,7 @@ func (q *Queries) GetIssues(ctx context.Context, arg GetIssuesParams) ([]Issue, 
 }
 
 const getIssuesByUser = `-- name: GetIssuesByUser :many
-SELECT i.id, i.github_id, i.number, i.title, i.url, i.state, i.author, i.body, i.closed_at, i.created_at, i.updated_at, i.repo_id, COALESCE(ic.relevancy, -1), ic.difficulty, ic.reason FROM
+SELECT i.id, i.github_id, i.number, i.title, i.url, i.state, i.author, i.body, i.closed_at, i.created_at, i.updated_at, i.repo_id, i.labels, i.open_prs, i.assignees_count, i.comments_count, COALESCE(ic.relevancy, -1), ic.difficulty, ic.reason FROM
 issues AS i LEFT JOIN issue_classifications AS ic
 ON ic.issue_id = i.id
 AND ic.user_id = $1::uuid
@@ -200,21 +212,25 @@ type GetIssuesByUserParams struct {
 }
 
 type GetIssuesByUserRow struct {
-	ID         pgtype.UUID        `json:"id"`
-	GithubID   string             `json:"githubId"`
-	Number     int32              `json:"number"`
-	Title      string             `json:"title"`
-	Url        string             `json:"url"`
-	State      string             `json:"state"`
-	Author     pgtype.Text        `json:"author"`
-	Body       pgtype.Text        `json:"body"`
-	ClosedAt   pgtype.Timestamptz `json:"closedAt"`
-	CreatedAt  pgtype.Timestamptz `json:"createdAt"`
-	UpdatedAt  pgtype.Timestamptz `json:"updatedAt"`
-	RepoID     pgtype.UUID        `json:"repoId"`
-	Relevancy  int16              `json:"relevancy"`
-	Difficulty pgtype.Text        `json:"difficulty"`
-	Reason     pgtype.Text        `json:"reason"`
+	ID             pgtype.UUID        `json:"id"`
+	GithubID       string             `json:"githubId"`
+	Number         int32              `json:"number"`
+	Title          string             `json:"title"`
+	Url            string             `json:"url"`
+	State          string             `json:"state"`
+	Author         pgtype.Text        `json:"author"`
+	Body           pgtype.Text        `json:"body"`
+	ClosedAt       pgtype.Timestamptz `json:"closedAt"`
+	CreatedAt      pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt      pgtype.Timestamptz `json:"updatedAt"`
+	RepoID         pgtype.UUID        `json:"repoId"`
+	Labels         []string           `json:"labels"`
+	OpenPrs        int32              `json:"openPrs"`
+	AssigneesCount int32              `json:"assigneesCount"`
+	CommentsCount  int32              `json:"commentsCount"`
+	Relevancy      int16              `json:"relevancy"`
+	Difficulty     pgtype.Text        `json:"difficulty"`
+	Reason         pgtype.Text        `json:"reason"`
 }
 
 func (q *Queries) GetIssuesByUser(ctx context.Context, arg GetIssuesByUserParams) ([]GetIssuesByUserRow, error) {
@@ -245,6 +261,10 @@ func (q *Queries) GetIssuesByUser(ctx context.Context, arg GetIssuesByUserParams
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.RepoID,
+			&i.Labels,
+			&i.OpenPrs,
+			&i.AssigneesCount,
+			&i.CommentsCount,
 			&i.Relevancy,
 			&i.Difficulty,
 			&i.Reason,

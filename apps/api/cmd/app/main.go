@@ -64,7 +64,7 @@ func getRepos(c *gin.Context) {
 	c.JSON(http.StatusOK, repos)
 }
 
-// callgithub
+// call github query to github
 func callGithub(c *gin.Context) {
 	payload := map[string]any{
 		"query": `query {
@@ -119,6 +119,27 @@ type GitHubIssue struct {
 	ClosedAt  *time.Time `json:"closedAt"`
 	CreatedAt time.Time  `json:"createdAt"`
 	UpdatedAt time.Time  `json:"updatedAt"`
+
+	Labels struct {
+		Nodes []struct {
+			Name string `json:"name"`
+		} `json:"nodes"`
+	} `json:"labels"`
+
+	AssigneesCount struct {
+		TotalCount int32 `json:"totalCount"`
+		Nodes      []struct {
+			Login string `json:"login"`
+		} `json:"nodes"`
+	} `json:"assignees"`
+
+	CommentCount struct {
+		TotalCount int32 `json:"totalCount"`
+	} `json:"comments"`
+
+	OpenPrs struct {
+		TotalCount int32 `json:"totalCount"`
+	} `json:"closedByPullRequestsReferences"`
 }
 
 // map github issue to database issue
@@ -142,6 +163,15 @@ func mapGithubToDBIssue(githubIssue GitHubIssue, repoId pgtype.UUID) database.Up
 			String: githubIssue.Body,
 			Valid:  true,
 		},
+		AssigneesCount: githubIssue.AssigneesCount.TotalCount,
+		CommentsCount:  githubIssue.CommentCount.TotalCount,
+		OpenPrs:        githubIssue.OpenPrs.TotalCount,
+	}
+	result.Labels = make([]string, 0, len(githubIssue.Labels.Nodes))
+	if githubIssue.Labels.Nodes != nil {
+		for _, label := range githubIssue.Labels.Nodes {
+			result.Labels = append(result.Labels, label.Name)
+		}
 	}
 
 	if githubIssue.Author != nil {
@@ -238,12 +268,30 @@ func fetchIssuesFromGithub(repos *[]database.ListReposForSyncRow, start int) (in
 					updatedAt
 					closedAt
 					author{
-					login
+						login
+			    }
+					
+					labels(first:20){
+				 		nodes {
+							name
+						}
+					}
 
+					assignees{
+						totalCount
 					}
+			
+			     comments {
+    totalCount
+}
+			 		closedByPullRequestsReferences{
+						totalCount
 					}
+
 
 				}
+
+					}
 			}
 		`, alias, repo.Name, repo.Owner, repo.SyncedAt.Time.UTC().Format(time.RFC3339))
 	}

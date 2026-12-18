@@ -19,26 +19,30 @@ type TargetRepo struct {
 func targetRepos() []TargetRepo {
 	var repos []TargetRepo
 	err := json.Unmarshal([]byte(
+
 		`[
-  { "org": "Rocket.Chat", "owner": "RocketChat", "repo": "Rocket.Chat" },
-  { "org": "Open HealthCare Network", "owner": "ohcnetwork", "repo": "care_fe" },
-  { "org": "AsyncAPI", "owner": "asyncapi", "repo": "studio" },
-  { "org": "AsyncAPI", "owner": "asyncapi", "repo": "website" },
-  { "org": "AOSSIE", "owner": "AOSSIE-Org", "repo": "SocialGenie" },
-  { "org": "OWASP", "owner": "juice-shop", "repo": "juice-shop" },
-  { "org": "Open HealthCare Network", "owner": "ohcnetwork", "repo": "ayushma_fe" },
-  { "org": "Jitsi", "owner": "jitsi", "repo": "jitsi-meet" },
-  { "org": "AsyncAPI", "owner": "asyncapi", "repo": "parser-js" },
-  { "org": "AsyncAPI", "owner": "asyncapi", "repo": "generator" },
-  { "org": "Oppia", "owner": "oppia", "repo": "oppia" },
-  { "org": "stdlib", "owner": "stdlib-js", "repo": "stdlib" },
-  { "org": "Casbin", "owner": "casbin", "repo": "casdoor" },
-  { "org": "Processing Foundation", "owner": "processing", "repo": "p5.js" },
-  { "org": "OpenWISP", "owner": "openwisp", "repo": "openwisp-wifi-login-pages" }
+{ "org": "Mifos Initiative", "owner": "openMF", "repo": "web-app" },
+{ "org": "Public Lab", "owner": "publiclab", "repo": "plots2" },
+{ "org": "Joplin", "owner": "laurent22", "repo": "joplin" }
 ]`), &repos)
 	// 	var repos []TargetRepo
 	// 	err := json.Unmarshal([]byte(`[
 	//   { "org": "Kubeflow", "owner": "kubeflow", "repo": "trainer" },
+	//  { "org": "Rocket.Chat", "owner": "RocketChat", "repo": "Rocket.Chat" },
+	// { "org": "Open HealthCare Network", "owner": "ohcnetwork", "repo": "care_fe" },
+	// { "org": "AsyncAPI", "owner": "asyncapi", "repo": "studio" },
+	// { "org": "AsyncAPI", "owner": "asyncapi", "repo": "website" },
+	// { "org": "AOSSIE", "owner": "AOSSIE-Org", "repo": "SocialGenie" },
+	// { "org": "OWASP", "owner": "juice-shop", "repo": "juice-shop" },
+	// { "org": "Open HealthCare Network", "owner": "ohcnetwork", "repo": "ayushma_fe" },
+	// { "org": "Jitsi", "owner": "jitsi", "repo": "jitsi-meet" },
+	// { "org": "AsyncAPI", "owner": "asyncapi", "repo": "parser-js" },
+	// { "org": "AsyncAPI", "owner": "asyncapi", "repo": "generator" },
+	// { "org": "Oppia", "owner": "oppia", "repo": "oppia" },
+	// { "org": "stdlib", "owner": "stdlib-js", "repo": "stdlib" },
+	// { "org": "Casbin", "owner": "casbin", "repo": "casdoor" },
+	// { "org": "Processing Foundation", "owner": "processing", "repo": "p5.js" },
+	// { "org": "OpenWISP", "owner": "openwisp", "repo": "openwisp-wifi-login-pages" }
 	//   { "org": "Kubeflow", "owner": "kubeflow", "repo": "pipelines" },
 	//   { "org": "Kubeflow", "owner": "kubeflow", "repo": "katib" },
 	//   { "org": "Kubeflow", "owner": "kubeflow", "repo": "model-registry" },

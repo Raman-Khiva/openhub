@@ -9,18 +9,22 @@ import (
 )
 
 type Issue struct {
-	ID        pgtype.UUID        `json:"id"`
-	GithubID  string             `json:"githubId"`
-	Number    int32              `json:"number"`
-	Title     string             `json:"title"`
-	Url       string             `json:"url"`
-	State     string             `json:"state"`
-	Author    pgtype.Text        `json:"author"`
-	Body      pgtype.Text        `json:"body"`
-	ClosedAt  pgtype.Timestamptz `json:"closedAt"`
-	CreatedAt pgtype.Timestamptz `json:"createdAt"`
-	UpdatedAt pgtype.Timestamptz `json:"updatedAt"`
-	RepoID    pgtype.UUID        `json:"repoId"`
+	ID             pgtype.UUID        `json:"id"`
+	GithubID       string             `json:"githubId"`
+	Number         int32              `json:"number"`
+	Title          string             `json:"title"`
+	Url            string             `json:"url"`
+	State          string             `json:"state"`
+	Author         pgtype.Text        `json:"author"`
+	Body           pgtype.Text        `json:"body"`
+	ClosedAt       pgtype.Timestamptz `json:"closedAt"`
+	CreatedAt      pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt      pgtype.Timestamptz `json:"updatedAt"`
+	RepoID         pgtype.UUID        `json:"repoId"`
+	Labels         []string           `json:"labels"`
+	OpenPrs        int32              `json:"openPrs"`
+	AssigneesCount int32              `json:"assigneesCount"`
+	CommentsCount  int32              `json:"commentsCount"`
 }
 
 type IssueClassification struct {

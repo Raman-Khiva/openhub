@@ -46,9 +46,16 @@ INSERT INTO issues(
     created_at,
     updated_at,
 
-    repo_id)
+    repo_id,
+    
+    labels,
+    assignees_count,
+    comments_count,
+    open_prs
 
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+  )
+
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 ON CONFLICT (github_id)
 DO UPDATE SET
     title = EXCLUDED.title,
@@ -59,7 +66,13 @@ DO UPDATE SET
     body   = EXCLUDED.body,
 
     closed_at = EXCLUDED.closed_at,
-    updated_at = EXCLUDED.updated_at;
+    updated_at = EXCLUDED.updated_at,
+
+    labels = EXCLUDED.labels,
+    assignees_count = EXCLUDED.assignees_count,
+    comments_count = EXCLUDED.comments_count,
+    open_prs = EXCLUDED.open_prs;
+
 
 
 

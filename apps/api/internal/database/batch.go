@@ -13,9 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-var (
-	ErrBatchAlreadyClosed = errors.New("batch already closed")
-)
+var ErrBatchAlreadyClosed = errors.New("batch already closed")
 
 const upsertIssues = `-- name: UpsertIssues :batchexec
 INSERT INTO issues(
@@ -32,9 +30,16 @@ INSERT INTO issues(
     created_at,
     updated_at,
 
-    repo_id)
+    repo_id,
+    
+    labels,
+    assignees_count,
+    comments_count,
+    open_prs
 
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+  )
+
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 ON CONFLICT (github_id)
 DO UPDATE SET
     title = EXCLUDED.title,
@@ -45,7 +50,12 @@ DO UPDATE SET
     body   = EXCLUDED.body,
 
     closed_at = EXCLUDED.closed_at,
-    updated_at = EXCLUDED.updated_at
+    updated_at = EXCLUDED.updated_at,
+
+    labels = EXCLUDED.labels,
+    assignees_count = EXCLUDED.assignees_count,
+    comments_count = EXCLUDED.comments_count,
+    open_prs = EXCLUDED.open_prs
 `
 
 type UpsertIssuesBatchResults struct {
@@ -55,17 +65,21 @@ type UpsertIssuesBatchResults struct {
 }
 
 type UpsertIssuesParams struct {
-	GithubID  string             `json:"githubId"`
-	Number    int32              `json:"number"`
-	Title     string             `json:"title"`
-	Url       string             `json:"url"`
-	State     string             `json:"state"`
-	Author    pgtype.Text        `json:"author"`
-	Body      pgtype.Text        `json:"body"`
-	ClosedAt  pgtype.Timestamptz `json:"closedAt"`
-	CreatedAt pgtype.Timestamptz `json:"createdAt"`
-	UpdatedAt pgtype.Timestamptz `json:"updatedAt"`
-	RepoID    pgtype.UUID        `json:"repoId"`
+	GithubID       string             `json:"githubId"`
+	Number         int32              `json:"number"`
+	Title          string             `json:"title"`
+	Url            string             `json:"url"`
+	State          string             `json:"state"`
+	Author         pgtype.Text        `json:"author"`
+	Body           pgtype.Text        `json:"body"`
+	ClosedAt       pgtype.Timestamptz `json:"closedAt"`
+	CreatedAt      pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt      pgtype.Timestamptz `json:"updatedAt"`
+	RepoID         pgtype.UUID        `json:"repoId"`
+	Labels         []string           `json:"labels"`
+	AssigneesCount int32              `json:"assigneesCount"`
+	CommentsCount  int32              `json:"commentsCount"`
+	OpenPrs        int32              `json:"openPrs"`
 }
 
 func (q *Queries) UpsertIssues(ctx context.Context, arg []UpsertIssuesParams) *UpsertIssuesBatchResults {
@@ -83,6 +97,10 @@ func (q *Queries) UpsertIssues(ctx context.Context, arg []UpsertIssuesParams) *U
 			a.CreatedAt,
 			a.UpdatedAt,
 			a.RepoID,
+			a.Labels,
+			a.AssigneesCount,
+			a.CommentsCount,
+			a.OpenPrs,
 		}
 		batch.Queue(upsertIssues, vals...)
 	}
